@@ -274,6 +274,34 @@ defmodule Riddler.Screens.UpgradeTest do
     end
   end
 
+  describe "a version 1 document carrying a weight" do
+    # Version 1 drops a `weight` with no finding, and a version 1 document
+    # holds no row, so once upgraded no element carrying one is a row's
+    # child. The upgrade still makes its two changes and no other, and the
+    # upgraded document is refused by the weight.
+    #
+    # Sabotage: carried `weight` at version 1 too in `common_fields/1`; the
+    # version 1 document was refused by its weight and this test went red.
+    test "is admitted at version 1, and its upgrade is refused by the weight" do
+      weighted = %{
+        "type" => "text",
+        "key" => "plan_note",
+        "text" => "Billed monthly.",
+        "weight" => 2
+      }
+
+      document = update_in(version_one(), ["screens", Access.at(0), "nodes"], &(&1 ++ [weighted]))
+
+      {:ok, upgraded} = Screens.upgrade(document)
+
+      assert List.last(hd(upgraded["screens"])["elements"]) == weighted
+      assert findings(document) == []
+
+      assert [%{code: "document.weight_outside_row", element_key: "plan_note", field: "weight"}] =
+               findings(upgraded)
+    end
+  end
+
   describe "rewrite_text/1" do
     @text """
     {
@@ -392,13 +420,15 @@ defmodule Riddler.Screens.UpgradeTest do
 
   defp respelled(finding), do: finding
 
+  # A type or a field version 2 reads and version 1 does not: `group`,
+  # `row`, and `weight`.
   defp carries_version_two_type?(document) do
     only_two = Registry.types(2) -- Registry.types(1)
 
     document["screens"]
     |> Enum.flat_map(&(&1["nodes"] || []))
     |> Enum.flat_map(&with_candidates/1)
-    |> Enum.any?(&(is_map(&1) and &1["type"] in only_two))
+    |> Enum.any?(&(is_map(&1) and (&1["type"] in only_two or Map.has_key?(&1, "weight"))))
   end
 
   defp with_candidates(element) when is_map(element),

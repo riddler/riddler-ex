@@ -330,6 +330,55 @@ defmodule Riddler.Screens.LayoutTest do
       end
     end
 
+    # Sabotage: carried `weight` at admit on every element in
+    # `admit_weight/2`; the weight off a row's child reached the resolved and
+    # presented screen and this test went red.
+    test "an unvalidated document carries no weight off a row's child, at admit, resolution or presentation" do
+      elements = [
+        text("plan_note", %{"weight" => 1}),
+        group("plan_card", [text("plan_card_note", %{"weight" => 1})]),
+        row("plan_row", [
+          variant("plan_choice", [text("plan_choice_note", %{"weight" => 2})], %{"weight" => 3})
+        ])
+      ]
+
+      [screen] = document(elements).screens
+
+      assert [
+               plain,
+               %{elements: [in_group]},
+               %{elements: [%{elements: [%{weight: 2}]} = on_row]}
+             ] = screen.elements
+
+      for element <- [plain, in_group, on_row] do
+        refute Map.has_key?(element, :weight), element.key
+      end
+
+      {resolved, _diagnostics} = resolved(elements, root(%{}))
+
+      assert [
+               plain,
+               %{elements: [in_group]},
+               %{elements: [%{key: "plan_choice_note", weight: 2}]}
+             ] = resolved
+
+      for element <- [plain, in_group] do
+        assert Map.keys(element) |> Enum.sort() == [:key, :text, :type], element.key
+      end
+
+      {:ok, answer} = Journey.present(document(elements), {:screen, "account"}, root(%{}))
+
+      assert [
+               %{"key" => "plan_note"} = presented_plain,
+               %{"elements" => [presented_in_group]},
+               %{"elements" => [%{"key" => "plan_choice_note", "weight" => 2}]}
+             ] = answer["screen"]["elements"]
+
+      refute Map.has_key?(presented_plain, "weight")
+      refute Map.has_key?(presented_in_group, "weight")
+      refute Map.has_key?(presented_plain, "weight_outside_row")
+    end
+
     # Sabotage: admitted `weight` at every version in `common_fields/1`; the
     # version 1 weight was refused and this test went red.
     test "a version 1 document drops a weight with no finding" do

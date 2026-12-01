@@ -76,11 +76,17 @@ defmodule Riddler.Screens.Document do
 
   A version 2 document may carry the two containers that survive
   resolution, `group` and `row`, whose children are their `elements` as a
-  screen's and a variant's are, and any of its elements may carry `weight`,
-  which `validate/1` admits on a row's child alone. A document read as
-  version 1 knows neither container: a `group` or a `row` there is a type
-  that version does not know, and nothing under it is read; and `weight`
-  there is a field that version does not know, dropped with no finding.
+  screen's and a variant's are, and a row's child may carry `weight`. A row's
+  child is an element on a row's own list that is not a variant, or a
+  candidate of a variant that is itself a row's child, through any number of
+  variants. `weight` is carried onto a row's child alone: on any other
+  element it is dropped, as riddler 0.9.0 dropped it, and that element is
+  marked `:weight_outside_row`, an internal mark like
+  `:other_version_spelling` that `validate/1` refuses it by and resolution
+  drops. A document read as version 1 knows neither container: a `group` or
+  a `row` there is a type that version does not know, and nothing under it is
+  read; and `weight` there is a field that version does not know, dropped
+  with no finding and no mark.
 
   ## The findings `validate/1` raises
 
@@ -311,6 +317,13 @@ defmodule Riddler.Screens.Document do
   # what was under it. `validate/1` reads it, and a valid document never
   # carries it.
   @other_spelling :other_version_spelling
+
+  # What an admitted element of a version 2 document carries when its
+  # document wrote `weight` on it and it is not a row's child: this mark, and
+  # not the weight, which is dropped as riddler 0.9.0 dropped it. `validate/1`
+  # refuses the element by it, and resolution drops it, so a document no one
+  # validated resolves with no weight off a row's child.
+  @weight_mark :weight_outside_row
 
   # The kinds this version has a runtime for. It is the registry of kinds,
   # and it is the other half of the rule that makes `kind` an open string in
@@ -610,6 +623,7 @@ defmodule Riddler.Screens.Document do
       |> take(common_fields(spelling))
       |> Map.put_new(:type, nil)
       |> admit_checks()
+      |> admit_weight(spelling)
 
     case Registry.fetch(common.type, spelling.version) do
       {:ok, module} ->
@@ -624,6 +638,23 @@ defmodule Riddler.Screens.Document do
 
   defp common_fields(%{version: 2}), do: @common_fields ++ @version_two_fields
   defp common_fields(_spelling), do: @common_fields
+
+  # `weight` stays on a row's child and nowhere else. The spelling carries
+  # `row: true` for the elements on a row's own list, and a variant passes it
+  # on to its candidates; a variant itself is never a row's child.
+  defp admit_weight(%{weight: _weight} = common, spelling) do
+    if Map.get(spelling, :row, false) and common.type != "variant",
+      do: common,
+      else: common |> Map.delete(:weight) |> Map.put(@weight_mark, true)
+  end
+
+  defp admit_weight(common, _spelling), do: common
+
+  # Where the children of an admitted element sit: a variant's where the
+  # variant does, a row's on a row's list, and any other's on none.
+  defp children_spelling(%{type: "variant"}, spelling), do: spelling
+  defp children_spelling(%{type: "row"}, spelling), do: Map.put(spelling, :row, true)
+  defp children_spelling(_typed, spelling), do: Map.put(spelling, :row, false)
 
   defp admit_checks(%{checks: checks} = common), do: %{common | checks: Checks.admit(checks)}
   defp admit_checks(common), do: common
@@ -644,7 +675,9 @@ defmodule Riddler.Screens.Document do
   defp admit_candidates(raw, typed, refused, spelling) do
     case Map.fetch(typed, :elements) do
       {:ok, candidates} when is_list(candidates) ->
-        with {:ok, admitted} <- admit_each(candidates, &admit_node(&1, spelling)) do
+        inner = children_spelling(typed, spelling)
+
+        with {:ok, admitted} <- admit_each(candidates, &admit_node(&1, inner)) do
           {:ok, typed |> Map.put(:elements, admitted) |> other_spelling(refused)}
         end
 
@@ -1094,6 +1127,9 @@ defmodule Riddler.Screens.Document do
 
   defp too_deep?(node, depth), do: Registry.layout?(node.type) and depth + 1 > @max_depth
 
+  defp weight_findings(%{@weight_mark => true}, key, _row_child?),
+    do: [weight_outside_row(key)]
+
   defp weight_findings(%{weight: weight}, key, true) do
     if is_number(weight) and weight > 0 do
       []
@@ -1110,19 +1146,18 @@ defmodule Riddler.Screens.Document do
     end
   end
 
-  defp weight_findings(%{weight: _weight}, key, false) do
-    [
-      %Finding{
-        code: "document.weight_outside_row",
-        message:
-          "the element #{inspect(key)} carries weight and is not a row's child; only a row's child carries a weight",
-        field: "weight",
-        element_key: key
-      }
-    ]
-  end
-
+  defp weight_findings(%{weight: _weight}, key, false), do: [weight_outside_row(key)]
   defp weight_findings(_node, _key, _row_child?), do: []
+
+  defp weight_outside_row(key) do
+    %Finding{
+      code: "document.weight_outside_row",
+      message:
+        "the element #{inspect(key)} carries weight and is not a row's child; only a row's child carries a weight",
+      field: "weight",
+      element_key: key
+    }
+  end
 
   # Where the children of an element sit. A variant's candidates sit where the
   # variant does, because one of them takes its place; a group's and a row's

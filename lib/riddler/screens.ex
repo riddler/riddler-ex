@@ -658,7 +658,17 @@ defmodule Riddler.Screens do
   It makes exactly two changes: `schema_version` becomes `2`, and the `nodes`
   of every screen and of every `variant` becomes `elements`, its list as
   written. Nothing else in the document is read or changed, so a document that
-  is wrong stays wrong in the same way and is refused by the same findings. A
+  is wrong stays wrong in the same way and is refused by the same findings,
+  with two exceptions, each a field or a type version 2 reads and version 1
+  does not. An element whose `type` is `group` or `row` is
+  `document.unknown_type` at version 1; its `nodes` is not a variant's and is
+  left as written, so the upgraded element is
+  `document.other_version_spelling`. And a `weight` on an element is dropped
+  with no finding at version 1; a version 1 document holds no row, so no
+  element of it is a row's child, and the upgraded element carrying it is
+  `document.weight_outside_row`. A host upgrading such a document removes
+  the `weight`, or puts the element in a row once upgraded, and renames or
+  removes the `group` or `row` before upgrading. A
   `nodes` on an element whose type reads no children is a field admission
   drops at either version, and it is left as written. A document that declares
   no `schema_version`, or `1`, is version 1.
@@ -845,7 +855,15 @@ defmodule Riddler.Screens do
         {nil, diagnostics}
 
       {shown, diagnostics} ->
-        own = Map.drop(node, [:elements, :condition, :checks, :other_version_spelling])
+        own =
+          Map.drop(node, [
+            :elements,
+            :condition,
+            :checks,
+            :other_version_spelling,
+            :weight_outside_row
+          ])
+
         {rendered, titled} = render(own, root, %{diagnostics | missing_variables: []})
 
         # The children's new entries are the first `length(new) -
@@ -883,7 +901,7 @@ defmodule Riddler.Screens do
   # or not response validation would reach it: the list is what the root
   # could not decide. Nothing is raised or hidden by a check here.
   defp resolve_leaf(node, {root, held, responses}, diagnostics) do
-    node = Map.delete(node, :other_version_spelling)
+    node = Map.drop(node, [:other_version_spelling, :weight_outside_row])
 
     case Url.resolve(node, root["context"]) do
       {:drop, variables} ->
