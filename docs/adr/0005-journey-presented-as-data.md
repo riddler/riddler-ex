@@ -2658,3 +2658,46 @@ citable until the code lands. Each was written so; the code has landed at the
 commits above, and each now reads accepted, by this note.
 
 The notes above that read any of the three stand under the acceptance.
+
+---
+
+Noted 2026-12-01, bead rd-rimy. Four readings of the amendment headed "who
+may see and step a Journey, its scope, and the progress a host supplies",
+read against `main` at `ec4af52`. Nothing above is reworded, and this note
+decides nothing.
+
+- **Who decided the start check.** The amendment's opening paragraph names
+  what was ruled and what is its own, and neither list names the check a
+  renderer asks before a start (the first bullet of "What a renderer asks,
+  and when"). That check was added in the first cure of the request that
+  recorded the amendment, and the operator ruled it, 2026-11-23: a renderer
+  asks `check/4` with `:present` and the scope the Journey is to be started
+  under, before `start/2` is called. The opening paragraph's "on mount, on
+  every submit and on every back" names the other three asks and is read as
+  not exhaustive of the contract; the contract is the bullet list.
+- **The `members` columns agree.** The table row for `members` says its
+  `scopes(actor)` gives "the items of `actor` that `Scope.from_data/1`
+  admits", and its `member?` column is an exact match on the data form.
+  `Riddler.Corpus.TestAccess.Members.scopes/1` in
+  `lib/riddler/corpus/test_access.ex` lists an item only when
+  `Scope.to_data/1` of what `Scope.from_data/1` read equals the item, so an
+  item with a key beside `"kind"` and `"id"` is not listed, and
+  `member?/2` answers `false` for it. The two columns agree: a scope is in
+  `scopes(actor)` exactly when `member?(actor, scope)` is `true`. That has
+  been so since `0ff7b96`, where the module was added, and is unchanged at
+  `ec4af52`; the table row's wording is read as that exact form.
+- **The inputs and ok answers of two capabilities.** Read from
+  `priv/schemas/corpus-case.schema.json` at `ec4af52`, and from the runner
+  clauses of `Riddler.Corpus` for `journey.from_data` and
+  `journey.check_kind`. `journey.from_data` takes the one input key `data`,
+  any JSON value, and answers `{"ok": true, "scope": {"kind": ..., "id":
+  ...}}`, the scope's data form, or `{"error": reason}` with the reason
+  `invalid_scope`. `journey.check_kind` takes `scope`, handed over as
+  `journey.check` hands it over, and `expected_kind`, any JSON value, and
+  answers `{"ok": true}` or `{"error": "wrong_scope_kind"}`. `journey.check`
+  takes `access`, `actor`, `scope` and `operation`, as the amendment stated.
+- **One long line is left.** A line of the amendment's closing typing
+  sentence runs past the file's width. Re-wrapping a merged record in place
+  is allowed only as a formatting-only change, labelled so, whose
+  word-level diff shows no changed word; it is not made inside a note, which
+  adds lines and removes none, so the line is left.
