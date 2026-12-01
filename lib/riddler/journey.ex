@@ -156,7 +156,8 @@ defmodule Riddler.Journey do
   @type moves :: %{required(String.t()) => [String.t()] | boolean()}
 
   @typedoc """
-  `"key"`, `"title"`, `"elements"` (the resolved elements, string-keyed) and
+  `"key"`, `"title"`, `"elements"` (the resolved elements, string-keyed, a
+  group or a row carrying its own shown `"elements"`) and
   `"diagnostics"` => `%{"missing_variables" => [...],
   "undecidable_conditions" => [...]}`, with `"undecidable_checks" => [...]`
   beside them where resolution reported a check it could not decide.
@@ -179,8 +180,9 @@ defmodule Riddler.Journey do
 
   For `{:screen, key}`, the screen `Riddler.Screens.resolve_screen/3`
   resolves for that key and root, in data form: `"key"`, `"title"` and
-  `"elements"` as resolution leaves them - hidden elements absent, each container
-  collapsed to its winner, every template field rendered, no `condition`
+  `"elements"` as resolution leaves them - hidden elements absent, each variant
+  collapsed to its winner, each shown group and row where the document wrote
+  it carrying its own shown `"elements"`, every template field rendered, no `condition`
   anywhere, `writes` carried through - and `"diagnostics"`, with
   `"missing_variables"` and `"undecidable_conditions"` in document order, and
   `"undecidable_checks"` beside them where resolution reported a check it

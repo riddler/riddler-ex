@@ -12,7 +12,9 @@ once in the whole document. Every element may carry `condition`,
 `accessible_label` and `accessible_description`, and a question may carry
 `checks`. The fields below are each type's own. A version 2 document
 spells a variant's candidates `elements`; a version 1 document spells
-them `nodes`.
+them `nodes`. `group` and `row` are types of a version 2 document only,
+and any element of a version 2 document may carry `weight`, a number
+above zero, which is admitted on a row's child alone.
 
 ## boolean_question
 
@@ -42,6 +44,13 @@ A rule between the elements before it and the elements after it.
 Required: none.
 Optional: none.
 
+## group
+
+A container that survives resolution: a titled, vertical run of elements, its style a hint such as card or plain; a version 2 document only.
+
+Required: `elements`.
+Optional: `title`, `style`.
+
 ## heading
 
 A section title: a level from 1 to 6 and the text of the heading.
@@ -62,6 +71,13 @@ A place a visitor may go from the screen, and the label that names it.
 
 Required: `label`, `href`.
 Optional: `style`.
+
+## row
+
+A container that survives resolution: its elements side by side where there is room, placed by align and justify; it holds no row, and its children may carry a weight; a version 2 document only.
+
+Required: `elements`.
+Optional: `align`, `justify`.
 
 ## secret_question
 

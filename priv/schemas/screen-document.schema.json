@@ -125,7 +125,7 @@
           "type": "string"
         },
         "elements": {
-          "description": "The candidates of a container in a document read from elements, considered in order; a version 1 document spells them nodes, and a runtime refuses the other version's key by name on a container. Typed only where a document is read from elements, by the conditionals at the top of this schema: at version 2, and at a version a runtime does not implement when none of the document's screens carries nodes. In a document read from nodes it is a field nothing reads, of any value, as it was before version 2 existed."
+          "description": "The children of a container in a document read from elements, in order: the candidates of a variant, considered in order, or the elements of a group or a row, the two containers a version 2 document may carry; a version 1 document spells them nodes, and a runtime refuses the other version's key by name on a container. Typed only where a document is read from elements, by the conditionals at the top of this schema: at version 2, and at a version a runtime does not implement when none of the document's screens carries nodes. In a document read from nodes it is a field nothing reads, of any value, as it was before version 2 existed."
         },
         "key": {
           "description": "How everything else names the element. A runtime holds it to [a-z][a-z0-9_]* and to being unique across the whole document; both are findings against an admitted document rather than reasons this is not a document.",
@@ -141,6 +141,9 @@
         "type": {
           "description": "An open string. This schema deliberately does not enumerate the element types: a host carrying a document through a validator older than one of its types should not have it rejected on the way. The runtime's registry is the other half of the rule - it does enumerate the types, and a type it does not know is a finding naming the type and the element, never an element quietly passed through.",
           "type": "string"
+        },
+        "weight": {
+          "description": "A version 2 document's hint on a row's child: its share of the row's length, a number above zero. That it is a number above zero, and that the element carrying it is a row's child, are findings against an admitted document rather than reasons this is not a document, so it is not typed here; a version 1 document does not read it."
         }
       },
       "then": {

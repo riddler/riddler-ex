@@ -723,9 +723,107 @@
               "outcome"
             ]
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "group"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "accessible_description": {
+                "description": "Rendered, and carried only where the document wrote one.",
+                "type": "string"
+              },
+              "accessible_label": {
+                "description": "Rendered, and carried only where the document wrote one.",
+                "type": "string"
+              },
+              "elements": {
+                "description": "Its shown children, in document order, each an element of this schema; a container with no shown child is absent, so the list is never empty.",
+                "items": {
+                  "$ref": "#/definitions/element"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "style": {
+                "description": "A hint a renderer owns: card and plain are the names offered, and any other string is passed through.",
+                "type": "string"
+              },
+              "title": {
+                "description": "Rendered, and carried only where the document wrote one.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "elements"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "row"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "accessible_description": {
+                "description": "Rendered, and carried only where the document wrote one.",
+                "type": "string"
+              },
+              "accessible_label": {
+                "description": "Rendered, and carried only where the document wrote one.",
+                "type": "string"
+              },
+              "align": {
+                "description": "Where the children sit across the row, carried only where the document wrote one. A renderer may ignore it.",
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "stretch"
+                ]
+              },
+              "elements": {
+                "description": "Its shown children, in document order, each an element of this schema; a container with no shown child is absent, so the list is never empty.",
+                "items": {
+                  "$ref": "#/definitions/element"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "justify": {
+                "description": "How the children are spread along the row, carried only where the document wrote one. A renderer may ignore it.",
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "space_between"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "elements"
+            ]
+          }
         }
       ],
-      "description": "A resolved element. No element carries a condition. The types this schema enumerates are heading, text, image, divider, link, text_question, choice_question, boolean_question, secret_question and button; an element of one of them carries a key and is held to its type's fields below. An element of any other type needs only its type, and is not refused here.",
+      "description": "A resolved element. No element carries a condition. The types this schema enumerates are heading, text, image, divider, link, text_question, choice_question, boolean_question, secret_question, button, group and row; an element of one of them carries a key and is held to its type's fields below. An element of any other type needs only its type, and is not refused here. A group and a row are the only elements that carry elements of their own.",
       "not": {
         "required": [
           "condition"
@@ -737,6 +835,11 @@
         },
         "type": {
           "type": "string"
+        },
+        "weight": {
+          "description": "A row's child's share of the row's length, as the document wrote it: carried only on a row's child and only where the document wrote one. A renderer may ignore it.",
+          "exclusiveMinimum": 0,
+          "type": "number"
         }
       },
       "required": [
@@ -791,7 +894,7 @@
           "$ref": "#/definitions/diagnostics"
         },
         "elements": {
-          "description": "The elements the visitor is shown, in document order.",
+          "description": "The elements the visitor is shown, in document order. A group or a row carries its own shown elements, so the list is a tree.",
           "items": {
             "$ref": "#/definitions/element"
           },
@@ -820,7 +923,7 @@
       "description": "What the question presents as already given: the response the root holds for it, as written whatever its shape; else the value its prefill reads from context, else its default, each only where it is of the question's response shape. Untyped, because a response is presented as written. Optional: a question element with nothing to present carries no value. It is not a response: validation reads only the responses the root holds."
     }
   },
-  "description": "The value inside {:ok, ...} that Riddler.Journey.present/3 returns: a step of a Journey as data, for a client to render. Its state is a screen, waiting or done. A screen state carries the screen, resolved: hidden elements absent, each container replaced by its winner, every template field rendered, no condition anywhere. No part of this schema forbids a key it does not name, so an answer that carries a key a later release adds still validates against this one. An element whose type is one this schema enumerates is held to the fields that type names, as validate/1 holds a document to them; an element whose type is any other string still validates, and a client that does not know its type does not render that element and does not let the visitor submit that screen from it.",
+  "description": "The value inside {:ok, ...} that Riddler.Journey.present/3 returns: a step of a Journey as data, for a client to render. Its state is a screen, waiting or done. A screen state carries the screen, resolved: hidden elements absent, each variant replaced by its winner, each shown group and row kept where the document wrote it with its own shown elements, every template field rendered, no condition anywhere. No part of this schema forbids a key it does not name, so an answer that carries a key a later release adds still validates against this one. An element whose type is one this schema enumerates is held to the fields that type names, as validate/1 holds a document to them; an element whose type is any other string still validates, and a client that does not know its type does not render that element and does not let the visitor submit that screen from it.",
   "properties": {
     "state": {
       "description": "Where the host's execution is for the visitor.",

@@ -74,6 +74,14 @@ defmodule Riddler.Screens.Document do
   key should also be a finding is not decided by the record this module
   implements, and this version does not raise one.
 
+  A version 2 document may carry the two containers that survive
+  resolution, `group` and `row`, whose children are their `elements` as a
+  screen's and a variant's are, and any of its elements may carry `weight`,
+  which `validate/1` admits on a row's child alone. A document read as
+  version 1 knows neither container: a `group` or a `row` there is a type
+  that version does not know, and nothing under it is read; and `weight`
+  there is a field that version does not know, dropped with no finding.
+
   ## The findings `validate/1` raises
 
   One code per check, stable, and a host switches on the code rather than on
@@ -92,7 +100,10 @@ defmodule Riddler.Screens.Document do
       beside it, its `field` the key refused and its `element_key` the
       screen's or the variant's. Nothing under that key is admitted, so a
       variant refused for it is not also missing its candidates.
-    * `document.unknown_type` - the registry has no such type.
+    * `document.unknown_type` - the registry has no such type, or, in a
+      document read as version 1, the type is `group` or `row`, which only a
+      version 2 document carries. The message names the types the
+      document's version knows.
     * `document.duplicate_key` - a key used twice anywhere in the document.
       Only the keys that are strings are compared. A key that is not a string
       is already `document.invalid_key`, and two elements carrying the same
@@ -137,12 +148,26 @@ defmodule Riddler.Screens.Document do
       `field` is `"src"` or `"href"`, and its message says which part of the
       rule the value fails and never quotes the value.
     * `document.invalid_hint` - an image's `size` or `fit` is there and is not
-      a string, or a choice question's `searchable` is there and is not a
-      boolean.
+      a string, a choice question's `searchable` is there and is not a
+      boolean, a row's `align` is there and is not one of `start`, `center`,
+      `end` and `stretch`, or its `justify` is not one of `start`, `center`,
+      `end` and `space_between`, or a row's child carries a `weight` that is
+      not a number above zero. Its `field` names the hint.
     * `document.invalid_style` - a `style` is there and is not a string, on an
       element whose type names one: a text, a link, a button, a text
-      question or a choice question. Which string it is stays the renderer's
-      business; that it is a string is this package's.
+      question, a choice question or a group. Which string it is stays the
+      renderer's business; that it is a string is this package's.
+    * `document.row_in_row` - a `row` is a row's child, its `field` `"type"`
+      and its `element_key` the inner row's. A row's child is an element on a
+      row's own list that is not a variant, or a candidate of a variant that
+      is itself a row's child, through any number of variants.
+    * `document.container_too_deep` - a `group` or a `row` sits inside three
+      or more other groups and rows; a variant counts for nothing. One
+      finding for the shallowest such container on each path, its `field`
+      `"type"`, and the containers inside it are not reported again.
+    * `document.weight_outside_row` - an element that is not a row's child
+      carries `weight`, a variant on a row's list among them, its `field`
+      `"weight"`. Its value is then not checked.
     * `document.invalid_validates` - a button's `validates` is there and is
       not a boolean.
     * `document.invalid_outcome` - a button's `outcome` is there and is not
@@ -276,8 +301,8 @@ defmodule Riddler.Screens.Document do
   # integer, so `1.0` is version 1, and a document that declares no version is
   # version 1.
   @spellings %{
-    1 => %{own: "nodes", other: "elements", refuses: true, typed: false},
-    2 => %{own: "elements", other: "nodes", refuses: true, typed: true}
+    1 => %{own: "nodes", other: "elements", refuses: true, typed: false, version: 1},
+    2 => %{own: "elements", other: "nodes", refuses: true, typed: true, version: 2}
   }
   @schema_versions Map.keys(@spellings)
 
@@ -330,11 +355,30 @@ defmodule Riddler.Screens.Document do
   @accessible_fields [:accessible_label, :accessible_description]
   @common_fields [:type, :key, :condition, :checks | @accessible_fields]
 
+  # `weight` is read on any element of a version 2 document, because whether
+  # it is allowed is a question of where the element sits - on a row's child
+  # and nowhere else - and not of its type. A version 1 document cannot carry
+  # a row, and there `weight` is a field that version does not know, dropped
+  # at admit with no finding.
+  @version_two_fields [:weight]
+
+  # The containers that survive resolution sit inside at most two others, so
+  # a group or a row at this depth is the deepest admitted.
+  @max_depth 3
+
+  # Where an element sits, as the three layout constraints read it: whether
+  # it is on a row's own list, a variant on that list passing the row on to
+  # its candidates; how many groups and rows it sits inside; and whether a
+  # container above it was already refused for its depth, so that the
+  # containers inside one are not reported again. A screen's own elements sit
+  # on no row and inside nothing.
+  @screen_place %{row: false, depth: 0, capped: false}
+
   # The string fields a document writes as templates. Every other string in a
   # document is literal text. This is the one declaration of the list: the
   # admit-time refusal below and `Riddler.Screens`' resolve-time render are two
   # passes over the same fields, and both read it through `template_fields/0`.
-  @template_fields [:text, :label, :placeholder, :help, :alt | @accessible_fields]
+  @template_fields [:text, :label, :placeholder, :help, :alt, :title | @accessible_fields]
 
   # The element type whose response no template, condition or write may read.
   @secret_type "secret_question"
@@ -561,9 +605,13 @@ defmodule Riddler.Screens.Document do
   defp admit_node(_raw, _spelling), do: :error
 
   defp admit_common(raw, other, spelling) do
-    common = raw |> take(@common_fields) |> Map.put_new(:type, nil) |> admit_checks()
+    common =
+      raw
+      |> take(common_fields(spelling))
+      |> Map.put_new(:type, nil)
+      |> admit_checks()
 
-    case Registry.fetch(common.type) do
+    case Registry.fetch(common.type, spelling.version) do
       {:ok, module} ->
         admit_typed(raw, common, module, other, spelling)
 
@@ -573,6 +621,9 @@ defmodule Riddler.Screens.Document do
              do: {:ok, common}
     end
   end
+
+  defp common_fields(%{version: 2}), do: @common_fields ++ @version_two_fields
+  defp common_fields(_spelling), do: @common_fields
 
   defp admit_checks(%{checks: checks} = common), do: %{common | checks: Checks.admit(checks)}
   defp admit_checks(common), do: common
@@ -625,8 +676,8 @@ defmodule Riddler.Screens.Document do
 
   defp spelling(_unknown, screens) do
     if Enum.any?(screens, &(is_map(&1) and Map.has_key?(&1, "nodes"))),
-      do: %{own: "nodes", other: "elements", refuses: false, typed: false},
-      else: %{own: "elements", other: "nodes", refuses: false, typed: true}
+      do: %{own: "nodes", other: "elements", refuses: false, typed: false, version: nil},
+      else: %{own: "elements", other: "nodes", refuses: false, typed: true, version: nil}
   end
 
   # The value with its children under `"elements"`, read from the key its
@@ -869,7 +920,7 @@ defmodule Riddler.Screens.Document do
   defp screen_findings(screen, secrets, version) do
     key_findings(screen.key, "the screen #{inspect(screen.title)}") ++
       other_spelling_findings(screen, "screen", version) ++
-      Enum.flat_map(screen.elements, &node_findings(&1, secrets, version)) ++
+      Enum.flat_map(screen.elements, &node_findings(&1, secrets, version, @screen_place)) ++
       outcome_findings(screen)
   end
 
@@ -963,14 +1014,14 @@ defmodule Riddler.Screens.Document do
     }
   end
 
-  defp node_findings(node, secrets, version) do
-    case Registry.fetch(node.type) do
+  defp node_findings(node, secrets, version, place) do
+    case Registry.fetch(node.type, version) do
       :error ->
         [
           %Finding{
             code: "document.unknown_type",
             message:
-              "#{inspect(node.type)} is not an element type this package knows; the types are #{Enum.join(Registry.types(), ", ")}",
+              "#{inspect(node.type)} is not an element type this package knows; the types are #{Enum.join(Registry.types(version), ", ")}",
             field: "type",
             element_key: Finding.element_key(node[:key])
           }
@@ -986,8 +1037,107 @@ defmodule Riddler.Screens.Document do
           template_findings(node, key) ++
           secret_reference_findings(node, key, secrets) ++
           spelled_fields(module.validate(node), version) ++
+          layout_findings(node, key, place) ++
           check_findings(node, key, secrets) ++
-          Enum.flat_map(candidates(node), &node_findings(&1, secrets, version))
+          Enum.flat_map(
+            candidates(node),
+            &node_findings(&1, secrets, version, inner(node, place))
+          )
+    end
+  end
+
+  # -- the three layout constraints -------------------------------------------
+
+  # A row's child is an element on a row's own list that is not a variant, or
+  # a candidate of a variant that is itself on such a list, through any number
+  # of variants: the element a presented row holds in the variant's place. A
+  # variant is never presented, so a `weight` on one could reach nothing.
+  defp layout_findings(node, key, place) do
+    row_child? = place.row and node.type != "variant"
+
+    row_in_row_findings(node, key, row_child?) ++
+      depth_findings(node, key, place) ++
+      weight_findings(node, key, row_child?)
+  end
+
+  defp row_in_row_findings(%{type: "row"}, key, true) do
+    [
+      %Finding{
+        code: "document.row_in_row",
+        message:
+          "the row #{inspect(key)} is a row's child, and a row holds no row; a group may hold both",
+        field: "type",
+        element_key: key
+      }
+    ]
+  end
+
+  defp row_in_row_findings(_node, _key, _row_child?), do: []
+
+  defp depth_findings(node, key, %{depth: depth, capped: false}) do
+    if too_deep?(node, depth) do
+      [
+        %Finding{
+          code: "document.container_too_deep",
+          message:
+            "the #{node.type} #{inspect(key)} sits inside #{depth} groups and rows, and a group or a row sits inside at most #{@max_depth - 1}",
+          field: "type",
+          element_key: key
+        }
+      ]
+    else
+      []
+    end
+  end
+
+  defp depth_findings(_node, _key, _place), do: []
+
+  defp too_deep?(node, depth), do: Registry.layout?(node.type) and depth + 1 > @max_depth
+
+  defp weight_findings(%{weight: weight}, key, true) do
+    if is_number(weight) and weight > 0 do
+      []
+    else
+      [
+        %Finding{
+          code: "document.invalid_hint",
+          message:
+            "weight is a number above zero, the share of the row's length a row's child asks for, not #{inspect(weight)}",
+          field: "weight",
+          element_key: key
+        }
+      ]
+    end
+  end
+
+  defp weight_findings(%{weight: _weight}, key, false) do
+    [
+      %Finding{
+        code: "document.weight_outside_row",
+        message:
+          "the element #{inspect(key)} carries weight and is not a row's child; only a row's child carries a weight",
+        field: "weight",
+        element_key: key
+      }
+    ]
+  end
+
+  defp weight_findings(_node, _key, _row_child?), do: []
+
+  # Where the children of an element sit. A variant's candidates sit where the
+  # variant does, because one of them takes its place; a group's and a row's
+  # sit one container deeper, on a row's own list only for a row's.
+  defp inner(%{type: "variant"}, place), do: place
+
+  defp inner(%{type: type} = node, place) do
+    if Registry.layout?(type) do
+      %{
+        row: type == "row",
+        depth: place.depth + 1,
+        capped: place.capped or too_deep?(node, place.depth)
+      }
+    else
+      place
     end
   end
 

@@ -5980,6 +5980,280 @@
         }
       },
       "name": "A number step under the email format is carried to the resolved question as written"
+    },
+    {
+      "expected": {
+        "elements": [
+          {
+            "elements": [
+              {
+                "align": "center",
+                "elements": [
+                  {
+                    "key": "plan_note",
+                    "text": "Billed monthly.",
+                    "type": "text",
+                    "weight": 1
+                  }
+                ],
+                "key": "plan_row",
+                "type": "row"
+              }
+            ],
+            "key": "plan_card",
+            "style": "card",
+            "title": "Plans for Acme",
+            "type": "group"
+          }
+        ],
+        "key": "plan",
+        "title": "Pick a plan"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "align": "center",
+                      "elements": [
+                        {
+                          "key": "plan_note",
+                          "text": "Billed monthly.",
+                          "type": "text",
+                          "weight": 1
+                        },
+                        {
+                          "condition": "context.trial == true",
+                          "key": "plan_trial",
+                          "text": "Billed monthly.",
+                          "type": "text"
+                        }
+                      ],
+                      "key": "plan_row",
+                      "type": "row"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "style": "card",
+                  "title": "Plans for {{ context.tenant_name }}",
+                  "type": "group"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "root": {
+          "context": {
+            "tenant_name": "Acme",
+            "trial": false
+          },
+          "responses": {}
+        },
+        "screen": "plan"
+      },
+      "name": "A group and its row survive resolution where the document wrote them, the title rendered"
+    },
+    {
+      "expected": {
+        "elements": [
+          {
+            "key": "plan_intro",
+            "text": "Billed monthly.",
+            "type": "text"
+          }
+        ],
+        "key": "plan",
+        "title": "Pick a plan"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_intro",
+                  "text": "Billed monthly.",
+                  "type": "text"
+                },
+                {
+                  "elements": [
+                    {
+                      "condition": "context.trial == true",
+                      "key": "plan_trial",
+                      "text": "Billed monthly.",
+                      "type": "text"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "title": "{{ context.tenant_name }}",
+                  "type": "group"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "root": {
+          "context": {
+            "trial": false
+          },
+          "responses": {}
+        },
+        "screen": "plan"
+      },
+      "name": "A group none of whose children is shown is absent"
+    },
+    {
+      "expected": {
+        "elements": [
+          {
+            "elements": [
+              {
+                "key": "plan_trial",
+                "text": "Billed monthly.",
+                "type": "text",
+                "weight": 2
+              },
+              {
+                "key": "plan_note",
+                "text": "Billed monthly.",
+                "type": "text"
+              }
+            ],
+            "key": "plan_row",
+            "type": "row"
+          }
+        ],
+        "key": "plan",
+        "title": "Pick a plan"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "condition": "context.trial == true",
+                          "key": "plan_trial",
+                          "text": "Billed monthly.",
+                          "type": "text",
+                          "weight": 2
+                        },
+                        {
+                          "key": "plan_paid",
+                          "text": "Billed monthly.",
+                          "type": "text"
+                        }
+                      ],
+                      "key": "plan_choice",
+                      "type": "variant"
+                    },
+                    {
+                      "key": "plan_note",
+                      "text": "Billed monthly.",
+                      "type": "text"
+                    }
+                  ],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "root": {
+          "context": {
+            "trial": true
+          },
+          "responses": {}
+        },
+        "screen": "plan"
+      },
+      "name": "A variant in a row puts its winner on the row"
+    },
+    {
+      "expected": {
+        "elements": [
+          {
+            "elements": [
+              {
+                "key": "plan_trial",
+                "text": "Billed monthly.",
+                "type": "text"
+              }
+            ],
+            "key": "plan_trial_card",
+            "title": "Your trial",
+            "type": "group"
+          }
+        ],
+        "key": "plan",
+        "title": "Pick a plan"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "condition": "context.trial == true",
+                      "elements": [
+                        {
+                          "key": "plan_trial",
+                          "text": "Billed monthly.",
+                          "type": "text"
+                        }
+                      ],
+                      "key": "plan_trial_card",
+                      "title": "Your trial",
+                      "type": "group"
+                    },
+                    {
+                      "key": "plan_paid",
+                      "text": "Billed monthly.",
+                      "type": "text"
+                    }
+                  ],
+                  "key": "plan_choice",
+                  "type": "variant"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "root": {
+          "context": {
+            "trial": true
+          },
+          "responses": {}
+        },
+        "screen": "plan"
+      },
+      "name": "A group that is a variant's candidate takes the variant's place when it wins"
     }
   ],
   "name": "Resolution: a screen document against one visitor's context and responses"

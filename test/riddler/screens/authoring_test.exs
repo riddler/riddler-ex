@@ -66,29 +66,33 @@ defmodule Riddler.Screens.AuthoringTest do
   describe "the schema takes each type from the registry" do
     # Sabotage: dropped :alt from the image type's required fields; the
     # schema's image branch no longer required it and this test went red.
+    # And again, enumerating every registered type for version 1 too; the
+    # version 1 enum carried group and row and this test went red.
     test "enumerates the registered types and, per type, exactly their fields" do
       schema = Corpus.read(@schema_path)
 
       for version <- ["1", "2"] do
+        types = Registry.types(String.to_integer(version))
         element = schema["definitions"]["element_version_#{version}"]
-        assert element["properties"]["type"]["enum"] == Registry.types()
+        assert element["properties"]["type"]["enum"] == types
 
         branches =
           Map.new(element["allOf"], &{&1["if"]["properties"]["type"]["const"], &1["then"]})
 
-        assert Enum.sort(Map.keys(branches)) == Registry.types()
+        assert Enum.sort(Map.keys(branches)) == types
 
-        for type <- Registry.types() do
+        for type <- types do
           {:ok, module} = Registry.fetch(type)
           %{required: required, optional: optional} = module.fields()
           spell = &spelling(&1, version)
 
           checks = if type in Checks.question_types(), do: ["checks"], else: []
+          weight = if version == "2", do: ["weight"], else: []
 
           expected =
             Enum.uniq(
               ~w(type key condition accessible_label accessible_description) ++
-                checks ++ Enum.map(required ++ (optional -- refused(type)), spell)
+                checks ++ weight ++ Enum.map(required ++ (optional -- refused(type)), spell)
             )
 
           assert Enum.sort(Map.keys(branches[type]["properties"])) == Enum.sort(expected)
@@ -309,11 +313,14 @@ defmodule Riddler.Screens.AuthoringTest do
   end
 
   defp read_element(element, own) do
-    {:ok, module} = Registry.fetch(element["type"])
+    version = if own == "elements", do: 2, else: 1
+    {:ok, module} = Registry.fetch(element["type"], version)
     %{required: required, optional: optional} = module.fields()
+    weight = if version == 2, do: ["weight"], else: []
 
     names =
       ~w(type key condition checks accessible_label accessible_description) ++
+        weight ++
         Enum.map(required ++ optional, &if(&1 == :elements, do: own, else: Atom.to_string(&1)))
 
     element
