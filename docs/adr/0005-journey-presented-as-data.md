@@ -2718,7 +2718,7 @@ were ruled by the operator, 2026-11-24. The rest - the presented shape of a
 container, the order of `"outcomes"`, and what a version 1 document presents
 - is this entry's own, written 2026-12-01 at `proposed`.
 
-Every cite below of the package as it stands is read at `ec4af52`. The code
+Every cite below of the package as it stands is read at `5b74d3a`. The code
 half is a separate request; nothing below is citable from `lib/`, `priv/` or
 `corpus/` until it lands, so what it adds is described here, not cited.
 
@@ -2750,7 +2750,7 @@ With a tree, "among" reaches every shown button at any depth, and the order
 is depth-first: a container's buttons are listed where the container stands,
 before anything that follows it. A button is listed exactly when it is
 shown, as before; a button under a hidden or absent container is not shown.
-The private `outcomes/1` in `lib/riddler/journey.ex` at `ec4af52` reads the
+The private `outcomes/1` in `lib/riddler/journey.ex` at `5b74d3a` reads the
 screen's own list, which is every shown button while the list is flat; the
 code half walks the tree. `"back"` and the rest of `"moves"` are unchanged,
 and a client still reads what it may submit from `"moves"` and never derives
@@ -2760,11 +2760,11 @@ it from the elements.
 list.** ADR-0002's amendment of this date makes `group` and `row` types of
 version 2 only: in a document read as version 1 they are
 `document.unknown_type`. So the answer `present/3` gives for a version 1
-document is the answer it gave at `ec4af52`, byte for byte, its elements a
+document is the answer it gave at `5b74d3a`, byte for byte, its elements a
 flat list, `weight` or not: in version 1 `weight` is a field that version
 does not know, dropped at admit as it is today. A version 2 document that
 carries no group, no row and no `weight` presents a flat list too, byte for
-byte as at `ec4af52`; one that carries `weight` on an element that is not a
+byte as at `5b74d3a`; one that carries `weight` on an element that is not a
 row's child is refused `document.weight_outside_row` by ADR-0002's
 amendment of this date. Only a document that writes a group or a
 row presents a tree.
