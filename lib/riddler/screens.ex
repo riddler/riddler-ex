@@ -847,6 +847,10 @@ defmodule Riddler.Screens do
         own = Map.drop(node, [:elements, :condition, :checks, :other_version_spelling])
         {rendered, titled} = render(own, root, %{diagnostics | missing_variables: []})
 
+        # The children's new entries are the first `length(new) -
+        # length(before)` of the list: every resolution step prepends to
+        # `missing_variables` and none removes from it, so what was there
+        # before the children were resolved is still its tail, unchanged.
         theirs =
           Enum.take(
             diagnostics.missing_variables,
