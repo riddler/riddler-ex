@@ -661,9 +661,11 @@ defmodule Riddler.Screens do
   is wrong stays wrong in the same way and is refused by the same findings,
   with two exceptions, each a field or a type version 2 reads and version 1
   does not. An element whose `type` is `group` or `row` is
-  `document.unknown_type` at version 1; its `nodes` is not a variant's and is
-  left as written, so the upgraded element is
-  `document.other_version_spelling`. And a `weight` on an element is dropped
+  `document.unknown_type` at version 1; its `nodes`, where it carries one, is
+  not a variant's and is left as written, so the upgraded element is
+  `document.other_version_spelling` where it carries `nodes`, empty or not,
+  and `document.missing_field`, its `field` `"elements"`, where it carries
+  none. And a `weight` on an element is dropped
   with no finding at version 1; a version 1 document holds no row, so no
   element of it is a row's child, and the upgraded element carrying it is
   `document.weight_outside_row`. A host upgrading such a document removes

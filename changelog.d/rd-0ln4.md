@@ -8,4 +8,4 @@
 
 - A version 2 document that carries `weight` on an element that is not a row's child, which riddler 0.9.0 admitted with the field dropped, is now refused as `document.weight_outside_row`: remove the `weight`, or put the element in a row.
 - `Riddler.Screens.upgrade/1` of a version 1 document carrying `weight`, which version 1 admits with the field dropped, gives a document refused as `document.weight_outside_row`: remove the `weight` before upgrading, or put the element in a row after.
-- `Riddler.Screens.upgrade/1` of a version 1 document carrying an element of type `group` or `row`, refused there as `document.unknown_type`, gives a document refused as `document.other_version_spelling`: rename or remove that element before upgrading.
+- `Riddler.Screens.upgrade/1` of a version 1 document carrying an element of type `group` or `row`, refused there as `document.unknown_type`, gives a document refused as `document.other_version_spelling` where that element carries `nodes`, empty or not, and as `document.missing_field` (its `field` `elements`) where it carries none: rename or remove that element before upgrading.
