@@ -837,7 +837,7 @@
           "type": "string"
         },
         "weight": {
-          "description": "A row's child's share of the row's length, as the document wrote it, and carried only where the document wrote one. In a document validate/1 admits, only a row's child carries one; a document it refuses, resolved or presented without validation, may carry it elsewhere. A renderer may ignore it.",
+          "description": "A row's child's share of the row's length, as the document wrote it: carried only on a row's child and only where the document wrote one. A renderer may ignore it.",
           "exclusiveMinimum": 0,
           "type": "number"
         }
