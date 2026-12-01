@@ -58,8 +58,9 @@ defmodule Riddler.Screens do
   here, in order. A container whose condition is false or undecidable hides
   everything under it, and nothing under it is evaluated, rendered or
   reported. A container none of whose children is shown is absent, and that
-  is not reported; its `title` is not rendered. A resolved screen is so a
-  tree whose only elements carrying `elements` are groups and rows.
+  is not reported; its `title` is not rendered. A resolved screen is
+  therefore a tree whose only elements carrying `elements` are groups and
+  rows.
 
   Every template field - `text`, `label` (a link's among them), `placeholder`,
   `help`, an image's `alt` and a group's `title`, the `accessible_label` and
