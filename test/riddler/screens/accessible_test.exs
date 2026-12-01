@@ -61,6 +61,16 @@ defmodule Riddler.Screens.AccessibleTest do
         "elements" => [%{"type" => "text", "key" => "welcome_a", "text" => "Welcome."}]
       },
       %{
+        "type" => "group",
+        "key" => "welcome_group",
+        "elements" => [%{"type" => "text", "key" => "welcome_group_note", "text" => "Hello."}]
+      },
+      %{
+        "type" => "row",
+        "key" => "welcome_row",
+        "elements" => [%{"type" => "text", "key" => "welcome_row_note", "text" => "Hello."}]
+      },
+      %{
         "type" => "button",
         "key" => "account_next",
         "label" => "Continue",

@@ -37,6 +37,7 @@ defmodule Riddler.Screens.Authoring do
   alias Riddler.Screens.Checks
   alias Riddler.Screens.Document
   alias Riddler.Screens.Registry
+  alias Riddler.Screens.Type.Row
   alias Riddler.Screens.Type.SecretQuestion
 
   @schema_path "priv/authoring/screen-authoring.schema.json"
@@ -52,9 +53,13 @@ defmodule Riddler.Screens.Authoring do
     "choice_question" =>
       "A question a visitor answers by picking one or many of its options, written as answer_options or read from context with answer_options_from, one of the two.",
     "divider" => "A rule between the elements before it and the elements after it.",
+    "group" =>
+      "A container that survives resolution: a titled, vertical run of elements, its style a hint such as card or plain; a version 2 document only.",
     "heading" => "A section title: a level from 1 to 6 and the text of the heading.",
     "image" => "A picture, and the alt text a visitor who cannot see it is told.",
     "link" => "A place a visitor may go from the screen, and the label that names it.",
+    "row" =>
+      "A container that survives resolution: its elements side by side where there is room, placed by align and justify; it holds no row, and its children may carry a weight; a version 2 document only.",
     "secret_question" =>
       "A question whose response is a secret the visitor types, such as a PIN; it never carries a default or a prefill.",
     "text" => "A block of authored prose.",
@@ -69,6 +74,11 @@ defmodule Riddler.Screens.Authoring do
   # and description. `checks` is a question's alone.
   @shared_required [:type, :key]
   @shared_optional [:condition, :accessible_label, :accessible_description]
+
+  # A field any element of a version 2 document may carry, whatever its type:
+  # `validate/1` admits it on a row's child alone, which is where the element
+  # sits and so nothing a schema of one element can state.
+  @version_two_optional [:weight]
 
   # A field a type names only to refuse it: a secret question's initial
   # values are admitted so that `validate/1` can name them, and a document it
@@ -160,8 +170,7 @@ defmodule Riddler.Screens.Authoring do
   @doc false
   @spec schema() :: map()
   def schema do
-    types = Registry.types()
-    Enum.each(types, &sentence!/1)
+    Enum.each(Registry.types(), &sentence!/1)
 
     %{
       "$schema" => "http://json-schema.org/draft-07/schema#",
@@ -172,7 +181,7 @@ defmodule Riddler.Screens.Authoring do
           "each type takes exactly the fields the registry names for it and the fields every element shares, and a field this version does not read is refused. " <>
           "The transport schema, screen-document.schema.json, stays the contract for carrying a document, with type an open string. " <>
           "A document the runtime accepts with no finding, and carrying no field it drops, validates here; what a schema cannot state - a condition that parses, a template in the subset, a key used once in the document - stays a finding the runtime raises. " <>
-          "A version 2 document spells a screen's and a variant's children elements, and a version 1 document, or one declaring no version, spells them nodes.",
+          "A version 2 document spells a screen's and a container's children elements, and a version 1 document, or one declaring no version, spells them nodes. The containers group and row, and the weight a row's child carries, are a version 2 document's only.",
       "type" => "object",
       "required" => ["screens"],
       "additionalProperties" => false,
@@ -206,7 +215,7 @@ defmodule Riddler.Screens.Authoring do
         Enum.reduce(@spellings, %{"check" => check()}, fn {version, _children}, acc ->
           acc
           |> Map.put("screen_version_#{version}", screen(version))
-          |> Map.put("element_version_#{version}", element(version, types))
+          |> Map.put("element_version_#{version}", element(version, Registry.types(version)))
         end)
     }
   end
@@ -251,6 +260,7 @@ defmodule Riddler.Screens.Authoring do
 
   defp typed(type, version) do
     %{required: required, optional: optional} = fields(type)
+    optional = if version == 2, do: optional ++ @version_two_optional, else: optional
     alternatives = Map.get(@alternatives, type, %{})
     spell = fn field -> spelling(field, version) end
     always = required -- Map.keys(alternatives)
@@ -295,6 +305,11 @@ defmodule Riddler.Screens.Authoring do
 
   defp property(:elements, _type, version),
     do: %{"type" => "array", "items" => ref("element_version_#{version}")}
+
+  defp property(:weight, _type, _version), do: %{"type" => "number", "exclusiveMinimum" => 0}
+
+  defp property(field, "row", _version) when field in [:align, :justify],
+    do: %{"enum" => Map.fetch!(Row.members(), field)}
 
   defp property(:answer_options, _type, _version) do
     %{
@@ -365,7 +380,9 @@ defmodule Riddler.Screens.Authoring do
     `accessible_label` and `accessible_description`, and a question may carry
     `checks`. The fields below are each type's own. A version 2 document
     spells a variant's candidates `elements`; a version 1 document spells
-    them `nodes`.
+    them `nodes`. `group` and `row` are types of a version 2 document only,
+    and any element of a version 2 document may carry `weight`, a number
+    above zero, which is admitted on a row's child alone.
 
     """ <> Enum.join(sections, "\n")
   end

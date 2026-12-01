@@ -4,6 +4,7 @@ defmodule Riddler.Screens.UpgradeTest do
   alias Riddler.Corpus
   alias Riddler.Screens
   alias Riddler.Screens.Document
+  alias Riddler.Screens.Registry
   alias Riddler.Screens.Upgrade
 
   @after_name "A version 2 document resolves to what its version 1 form resolves to, keeping the version it declared"
@@ -133,7 +134,7 @@ defmodule Riddler.Screens.UpgradeTest do
       {:ok, upgraded} = Screens.upgrade(document)
 
       assert List.last(hd(upgraded["screens"])["elements"]) == unknown
-      assert findings(document) == findings(upgraded)
+      assert Enum.map(findings(document), &respelled/1) == findings(upgraded)
       assert [%{code: "document.unknown_type"}] = findings(upgraded)
     end
 
@@ -234,6 +235,7 @@ defmodule Riddler.Screens.UpgradeTest do
             is_map(document),
             match?({:ok, _}, Screens.upgrade(document)),
             Map.get(document, "schema_version") in [nil, 1, 1.0],
+            not carries_version_two_type?(document),
             do: document
 
       assert length(documents) > 100
@@ -246,6 +248,29 @@ defmodule Riddler.Screens.UpgradeTest do
         assert Document.admit(upgraded) == %{original | schema_version: 2}
         assert findings(upgraded) == Enum.map(findings(document), &respelled/1)
       end
+    end
+  end
+
+  describe "a version 1 document carrying a type only version 2 knows" do
+    # A `group` or a `row` is a type version 1 does not know, and version 2
+    # does, so such a document is not read the same way once upgraded. The
+    # upgrade still makes its two changes and no other: the container's
+    # `nodes` is not a variant's, and is left as written, so version 2 refuses
+    # it by that key where version 1 refused the type.
+    #
+    # Sabotage: renamed a group's nodes in `rename_container/1`; the group's
+    # nodes came back as elements and this test went red.
+    test "is upgraded by the two changes alone, and stays refused" do
+      group = %{"type" => "group", "key" => "plan_card", "nodes" => []}
+      document = update_in(version_one(), ["screens", Access.at(0), "nodes"], &(&1 ++ [group]))
+
+      {:ok, upgraded} = Screens.upgrade(document)
+
+      assert List.last(hd(upgraded["screens"])["elements"]) == group
+      assert [%{code: "document.unknown_type", element_key: "plan_card"}] = findings(document)
+
+      assert [%{code: "document.other_version_spelling", element_key: "plan_card"}] =
+               findings(upgraded)
     end
   end
 
@@ -348,8 +373,38 @@ defmodule Riddler.Screens.UpgradeTest do
 
   # A finding naming the children's key names the key its version spells, so
   # a version 1 finding on `nodes` is the version 2 finding on `elements`.
+  # A finding a version 1 document raises, as its upgraded version 2 form
+  # raises it: a field the version spells differently is respelled, and an
+  # unknown type's message names the types version 2 knows, which are version
+  # 1's and the two containers.
   defp respelled(%{field: "nodes"} = finding), do: %{finding | field: "elements"}
+
+  defp respelled(%{code: "document.unknown_type"} = finding) do
+    message =
+      String.replace(
+        finding.message,
+        Enum.join(Registry.types(1), ", "),
+        Enum.join(Registry.types(2), ", ")
+      )
+
+    %{finding | message: message}
+  end
+
   defp respelled(finding), do: finding
+
+  defp carries_version_two_type?(document) do
+    only_two = Registry.types(2) -- Registry.types(1)
+
+    document["screens"]
+    |> Enum.flat_map(&(&1["nodes"] || []))
+    |> Enum.flat_map(&with_candidates/1)
+    |> Enum.any?(&(is_map(&1) and &1["type"] in only_two))
+  end
+
+  defp with_candidates(element) when is_map(element),
+    do: [element | Enum.flat_map(List.wrap(element["nodes"]), &with_candidates/1)]
+
+  defp with_candidates(element), do: [element]
 
   defp findings(raw) do
     case Document.validate(Document.admit(raw)) do

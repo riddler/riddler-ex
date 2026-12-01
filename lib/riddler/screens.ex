@@ -47,12 +47,22 @@ defmodule Riddler.Screens do
   runtime could not answer, and a visitor should not be shown an element on a
   guess.
 
-  A container resolves to the first of its candidates whose condition holds,
-  and the winner replaces the container, so nothing downstream needs to know a
-  container was ever there. A container no candidate wins resolves to nothing.
+  A variant resolves to the first of its candidates whose condition holds,
+  and the winner replaces the variant, so nothing downstream needs to know a
+  variant was ever there. A variant no candidate wins resolves to nothing.
+
+  A `group` and a `row`, the two containers of a version 2 document, survive
+  resolution: a shown one stays where the document wrote it, carrying its
+  `type`, `key`, the hints it was written with, its `title` rendered where it
+  has one, and `elements`, its shown children, each resolved by every rule
+  here, in order. A container whose condition is false or undecidable hides
+  everything under it, and nothing under it is evaluated, rendered or
+  reported. A container none of whose children is shown is absent, and that
+  is not reported; its `title` is not rendered. A resolved screen is so a
+  tree whose only elements carrying `elements` are groups and rows.
 
   Every template field - `text`, `label` (a link's among them), `placeholder`,
-  `help` and an image's `alt`, the `accessible_label` and
+  `help`, an image's `alt` and a group's `title`, the `accessible_label` and
   `accessible_description` any element may carry, and the `label` and
   `description` of each of a choice question's `answer_options` - is
   rendered leniently: a
@@ -222,6 +232,7 @@ defmodule Riddler.Screens do
   alias Riddler.Screens.Checks
   alias Riddler.Screens.ContextOptions
   alias Riddler.Screens.Document
+  alias Riddler.Screens.Registry
   alias Riddler.Screens.Resolved
   alias Riddler.Screens.Seal
   alias Riddler.Screens.Type.SecretQuestion
@@ -720,10 +731,19 @@ defmodule Riddler.Screens do
 
   # A resolved element carries no `checks`, as it carries no `condition`: both
   # are what the host decides with, and neither is handed to a client as part
-  # of the element. Resolution collapses every container to its winner, so a
-  # resolved screen's elements are all leaves.
+  # of the element. Resolution collapses every variant to its winner, so the
+  # only resolved elements carrying children are groups and rows, and the
+  # elements under them lose their `checks` too.
   defp unchecked(screen),
-    do: %{screen | elements: Enum.map(screen.elements, &Map.delete(&1, :checks))}
+    do: %{screen | elements: Enum.map(screen.elements, &unchecked_element/1)}
+
+  defp unchecked_element(%{elements: children} = element) when is_list(children) do
+    element
+    |> Map.delete(:checks)
+    |> Map.put(:elements, Enum.map(children, &unchecked_element/1))
+  end
+
+  defp unchecked_element(element), do: Map.delete(element, :checks)
 
   # `scope` is `{root, held, responses}`: the root a condition, a template and
   # a check read, the keys of the secret questions that hold a sealed value,
@@ -800,8 +820,42 @@ defmodule Riddler.Screens do
 
   defp present(node, scope, diagnostics) do
     case Map.fetch(node, :elements) do
-      {:ok, candidates} when is_list(candidates) -> winner(candidates, scope, diagnostics)
-      _not_a_container -> resolve_leaf(node, scope, diagnostics)
+      {:ok, children} when is_list(children) ->
+        if Registry.layout?(node.type),
+          do: container(node, children, scope, diagnostics),
+          else: winner(children, scope, diagnostics)
+
+      _not_a_container ->
+        resolve_leaf(node, scope, diagnostics)
+    end
+  end
+
+  # A shown group or row: its children are resolved first, because one none
+  # of whose children is shown is absent and its own templates are then never
+  # rendered. A shown one is rendered after its children, and the variables
+  # its templates wanted are put before theirs in `missing_variables`, which
+  # is document order. It carries no `condition` and no `checks`, and what
+  # admission marked it with is the document's refusal, not a field of it.
+  defp container(node, children, {root, _held, _responses} = scope, diagnostics) do
+    before = diagnostics.missing_variables
+
+    case resolve_nodes(children, scope, diagnostics) do
+      {[], diagnostics} ->
+        {nil, diagnostics}
+
+      {shown, diagnostics} ->
+        own = Map.drop(node, [:elements, :condition, :checks, :other_version_spelling])
+        {rendered, titled} = render(own, root, %{diagnostics | missing_variables: []})
+
+        theirs =
+          Enum.take(
+            diagnostics.missing_variables,
+            length(diagnostics.missing_variables) - length(before)
+          )
+
+        missing = theirs ++ titled.missing_variables ++ before
+
+        {Map.put(rendered, :elements, shown), %{diagnostics | missing_variables: missing}}
     end
   end
 

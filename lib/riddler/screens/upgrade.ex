@@ -77,7 +77,7 @@ defmodule Riddler.Screens.Upgrade do
   # A type whose fields name `elements` reads children; every other type, and
   # a type the registry does not know, reads none.
   defp container?(type) do
-    case Registry.fetch(type) do
+    case Registry.fetch(type, 1) do
       {:ok, module} ->
         %{required: required, optional: optional} = module.fields()
         :elements in required or :elements in optional

@@ -9807,6 +9807,889 @@
         }
       },
       "name": "A text question step written as null under the email format is an invalid step"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "key": "work_email",
+                          "label": "Work email",
+                          "type": "text_question",
+                          "weight": 2
+                        },
+                        {
+                          "key": "seats",
+                          "label": "Seats",
+                          "type": "text_question",
+                          "weight": 1
+                        }
+                      ],
+                      "key": "plan_row",
+                      "type": "row"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "style": "card",
+                  "title": "Your plan",
+                  "type": "group"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A group holding a row of two weighted questions is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.row_in_row",
+            "element_key": "plan_inner_row",
+            "field": "type"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "key": "plan_note",
+                          "text": "Billed monthly.",
+                          "type": "text"
+                        }
+                      ],
+                      "key": "plan_inner_row",
+                      "type": "row"
+                    }
+                  ],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row inside a row is a row in a row, on the inner row"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.row_in_row",
+            "element_key": "plan_inner_row",
+            "field": "type"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "condition": "context.wide == true",
+                          "elements": [],
+                          "key": "plan_inner_row",
+                          "type": "row"
+                        },
+                        {
+                          "key": "plan_note",
+                          "text": "Billed monthly.",
+                          "type": "text"
+                        }
+                      ],
+                      "key": "plan_choice",
+                      "type": "variant"
+                    }
+                  ],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row that is the candidate of a variant on a row is a row in a row"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "elements": [],
+                          "key": "plan_inner_row",
+                          "type": "row"
+                        }
+                      ],
+                      "key": "plan_card",
+                      "type": "group"
+                    }
+                  ],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row inside a group inside a row is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.container_too_deep",
+            "element_key": "plan_deep_row",
+            "field": "type"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "elements": [
+                            {
+                              "elements": [
+                                {
+                                  "elements": [],
+                                  "key": "plan_deeper_card",
+                                  "type": "group"
+                                }
+                              ],
+                              "key": "plan_deep_row",
+                              "type": "row"
+                            }
+                          ],
+                          "key": "plan_inner_card",
+                          "type": "group"
+                        }
+                      ],
+                      "key": "plan_row",
+                      "type": "row"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "type": "group"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A container at depth four is too deep, reported once on its path"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "elements": [
+                            {
+                              "elements": [],
+                              "key": "plan_row",
+                              "type": "row"
+                            }
+                          ],
+                          "key": "plan_inner_card",
+                          "type": "group"
+                        }
+                      ],
+                      "key": "plan_choice",
+                      "type": "variant"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "type": "group"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A variant counts for nothing toward a container's depth"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.weight_outside_row",
+            "element_key": "plan_note",
+            "field": "weight"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_note",
+                  "text": "Billed monthly.",
+                  "type": "text",
+                  "weight": 1
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A weight on an element that is not a row's child is outside a row"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.weight_outside_row",
+            "element_key": "plan_choice",
+            "field": "weight"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "key": "plan_note",
+                          "text": "Billed monthly.",
+                          "type": "text",
+                          "weight": 2
+                        }
+                      ],
+                      "key": "plan_choice",
+                      "type": "variant",
+                      "weight": 1
+                    }
+                  ],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A weight on a variant on a row is outside a row, and on its candidate is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.invalid_hint",
+            "element_key": "plan_note",
+            "field": "weight"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "key": "plan_note",
+                      "text": "Billed monthly.",
+                      "type": "text",
+                      "weight": 0
+                    }
+                  ],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's child's weight of zero is an invalid hint"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.invalid_hint",
+            "element_key": "plan_note",
+            "field": "weight"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "key": "plan_note",
+                      "text": "Billed monthly.",
+                      "type": "text",
+                      "weight": "1"
+                    }
+                  ],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's child's weight written as a string is an invalid hint"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "align": "start",
+                  "elements": [],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's align of start is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "align": "center",
+                  "elements": [],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's align of center is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "align": "end",
+                  "elements": [],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's align of end is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "align": "stretch",
+                  "elements": [],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's align of stretch is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [],
+                  "justify": "start",
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's justify of start is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [],
+                  "justify": "center",
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's justify of center is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [],
+                  "justify": "end",
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's justify of end is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [],
+                  "justify": "space_between",
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's justify of space_between is admitted"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.invalid_hint",
+            "element_key": "plan_row",
+            "field": "justify"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [],
+                  "justify": "space_around",
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's justify of space_around is an invalid hint"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.invalid_hint",
+            "element_key": "plan_row",
+            "field": "align"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "align": "middle",
+                  "elements": [],
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A row's align of middle is an invalid hint"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.invalid_style",
+            "element_key": "plan_card",
+            "field": "style"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [],
+                  "key": "plan_card",
+                  "style": 2,
+                  "type": "group"
+                },
+                {
+                  "elements": [],
+                  "key": "plan_other_card",
+                  "style": "outlined",
+                  "type": "group"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A group's style that is not a string is an invalid style, and one not offered is passed through"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.missing_field",
+            "element_key": "plan_card",
+            "field": "elements"
+          },
+          {
+            "code": "document.missing_field",
+            "element_key": "plan_row",
+            "field": "elements"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_card",
+                  "type": "group"
+                },
+                {
+                  "key": "plan_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A group or a row with no elements is missing them"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.unknown_type",
+            "element_key": "plan_column",
+            "field": "type"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [],
+                  "key": "plan_column",
+                  "type": "column"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A column is not an element type"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.unknown_type",
+            "element_key": "plan_card",
+            "field": "type"
+          },
+          {
+            "code": "document.unknown_type",
+            "element_key": "plan_row",
+            "field": "type"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 1,
+          "screens": [
+            {
+              "key": "plan",
+              "nodes": [
+                {
+                  "key": "plan_card",
+                  "nodes": [
+                    {
+                      "key": "plan_inner",
+                      "text": "Billed monthly.",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "group"
+                },
+                {
+                  "key": "plan_row",
+                  "nodes": [],
+                  "type": "row"
+                },
+                {
+                  "key": "plan_note",
+                  "text": "Billed monthly.",
+                  "type": "text",
+                  "weight": 0
+                }
+              ],
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "A group or a row in a version 1 document is an unknown type, and a weight there is dropped"
     }
   ],
   "name": "Admission: what makes a value a screen document, and every reason a document is refused"

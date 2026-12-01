@@ -633,6 +633,10 @@
               "required": {},
               "type": {
                 "const": "boolean_question"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -673,6 +677,10 @@
                 "const": "button"
               },
               "validates": {},
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
               "writes": {}
             },
             "required": [
@@ -765,6 +773,10 @@
               "style": {},
               "type": {
                 "const": "choice_question"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -801,11 +813,62 @@
               },
               "type": {
                 "const": "divider"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
               }
             },
             "required": [
               "type",
               "key"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "group"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "A container that survives resolution: a titled, vertical run of elements, its style a hint such as card or plain; a version 2 document only.",
+            "properties": {
+              "accessible_description": {},
+              "accessible_label": {},
+              "condition": {
+                "type": "string"
+              },
+              "elements": {
+                "items": {
+                  "$ref": "#/definitions/element_version_2"
+                },
+                "type": "array"
+              },
+              "key": {
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
+                "type": "string"
+              },
+              "style": {},
+              "title": {},
+              "type": {
+                "const": "group"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "type",
+              "key",
+              "elements"
             ]
           }
         },
@@ -837,6 +900,10 @@
               "text": {},
               "type": {
                 "const": "heading"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -877,6 +944,10 @@
               "src": {},
               "type": {
                 "const": "image"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -916,6 +987,10 @@
               "style": {},
               "type": {
                 "const": "link"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -923,6 +998,67 @@
               "key",
               "label",
               "href"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "row"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "A container that survives resolution: its elements side by side where there is room, placed by align and justify; it holds no row, and its children may carry a weight; a version 2 document only.",
+            "properties": {
+              "accessible_description": {},
+              "accessible_label": {},
+              "align": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "stretch"
+                ]
+              },
+              "condition": {
+                "type": "string"
+              },
+              "elements": {
+                "items": {
+                  "$ref": "#/definitions/element_version_2"
+                },
+                "type": "array"
+              },
+              "justify": {
+                "enum": [
+                  "start",
+                  "center",
+                  "end",
+                  "space_between"
+                ]
+              },
+              "key": {
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
+                "type": "string"
+              },
+              "type": {
+                "const": "row"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "type",
+              "key",
+              "elements"
             ]
           }
         },
@@ -962,6 +1098,10 @@
               "required": {},
               "type": {
                 "const": "secret_question"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -999,6 +1139,10 @@
               "text": {},
               "type": {
                 "const": "text"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -1053,6 +1197,10 @@
               "style": {},
               "type": {
                 "const": "text_question"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -1094,6 +1242,10 @@
               },
               "type": {
                 "const": "variant"
+              },
+              "weight": {
+                "exclusiveMinimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -1112,9 +1264,11 @@
             "button",
             "choice_question",
             "divider",
+            "group",
             "heading",
             "image",
             "link",
+            "row",
             "secret_question",
             "text",
             "text_question",
@@ -1176,7 +1330,7 @@
       "type": "object"
     }
   },
-  "description": "Generated by mix riddler.authoring from the element type registry; never edited by hand. The schema an authoring tool validates a screen document against while it is written: the element types are enumerated, each type takes exactly the fields the registry names for it and the fields every element shares, and a field this version does not read is refused. The transport schema, screen-document.schema.json, stays the contract for carrying a document, with type an open string. A document the runtime accepts with no finding, and carrying no field it drops, validates here; what a schema cannot state - a condition that parses, a template in the subset, a key used once in the document - stays a finding the runtime raises. A version 2 document spells a screen's and a variant's children elements, and a version 1 document, or one declaring no version, spells them nodes.",
+  "description": "Generated by mix riddler.authoring from the element type registry; never edited by hand. The schema an authoring tool validates a screen document against while it is written: the element types are enumerated, each type takes exactly the fields the registry names for it and the fields every element shares, and a field this version does not read is refused. The transport schema, screen-document.schema.json, stays the contract for carrying a document, with type an open string. A document the runtime accepts with no finding, and carrying no field it drops, validates here; what a schema cannot state - a condition that parses, a template in the subset, a key used once in the document - stays a finding the runtime raises. A version 2 document spells a screen's and a container's children elements, and a version 1 document, or one declaring no version, spells them nodes. The containers group and row, and the weight a row's child carries, are a version 2 document's only.",
   "properties": {
     "id": {
       "description": "The name of the document.",
