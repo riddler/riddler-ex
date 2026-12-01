@@ -6709,3 +6709,228 @@ record's: `responses`, `context`, `outcome`, `writes`, `elements`,
   `style` value this package checks.
 - How a renderer draws a group, a row or a weight, where it stacks a row,
   and the spacing between elements, all of which stay the renderer's.
+
+---
+
+## Amendment, 2026-12-01: a host's own kinds, in a set the host writes and passes
+
+Status: proposed
+
+Recorded 2026-12-01, bead rd-kw4i. ADR-0005 carries the companion amendment
+of the same date, headed "named type sets, the sets a client supports, and
+the answer fitted to them", which names the sets and decides what a present
+answers for a client's. That riddler 0.9.0 keeps a host's own element type
+`document.unknown_type`, and that a host's own types are admitted in a later
+release with the named type sets, was ruled by the operator, 2026-11-25.
+That a host registers its kinds with "a set module the host writes (name,
+types, a schema fragment per type), passed as an option wherever it admits,
+resolves, validates or presents; never app config, never a global
+registry" was ruled by the operator, 2026-11-30. The rest - the
+behaviour's name and callbacks, the option's spelling, what a host's kind
+may be, and what a call answers for a set it cannot read - is this entry's
+own, written 2026-12-01 at `proposed`.
+
+Every cite below of the package as it stands is read at `fe2020f`. The code
+half is a separate request; nothing below is citable from `lib/`, `priv/` or
+`corpus/` until it lands, so what it adds is described here, not cited.
+
+### What the record now decides
+
+**A host's kind is a type module, in a set module the host writes.** A kind
+is a module implementing `Riddler.Screens.Type`, `fields/0` and
+`validate/1`, as each of the registry's types does (the behaviour in
+`lib/riddler/screens/type.ex` at `fe2020f`). The host puts its kinds in a
+set: a module implementing a new behaviour, `Riddler.Screens.TypeSet`, of
+three callbacks.
+
+| Callback | What the set answers |
+|---|---|
+| `name/0` | its name, `<host>.<name>/<n>`, its owner not `riddler`, as ADR-0005's companion amendment of this date decides |
+| `types/0` | its kinds: a map from the type name a document spells, matching `[a-z][a-z0-9_]*`, to the kind's module |
+| `schema/1` | for one of its type names, the JSON Schema fragment describing an element of that kind |
+
+The fragment describes an element of the kind wherever the package writes a
+schema that names a set's types. Admission, validation, resolution and
+presenting read the kind's module, never its fragment.
+
+**A set is passed in the call, and only there.** A host passes its sets to
+each call that admits, validates, resolves or presents one of its
+documents. `Riddler.Screens.Document.admit/1` and
+`Riddler.Screens.Document.validate/1` each gain a last argument, a keyword
+list whose `:sets` is a list of set modules, and its absence answers
+exactly as each answers at `fe2020f`; a function the code half finds reading
+an element's type for resolution or for a screen's responses takes the sets
+the same way. `Riddler.Journey.present/3` takes them under `"sets"` in a
+screen status's options, as ADR-0005's companion amendment decides. At
+`fe2020f` the registry is read by admission and validation (the aliased
+`Registry` in `lib/riddler/screens/document.ex`), by the upgrade
+(`lib/riddler/screens/upgrade.ex`) and by the authoring schema
+(`lib/riddler/screens/authoring.ex`), and the same option reaches each
+public function that reads an element's type. The package knows a host's
+kind in a call because that call was passed its set, and in no other: it
+reads no application configuration, no process and no persistent or global
+table for one, and at `fe2020f` nothing under `lib/` reads any of them.
+
+**A type in no passed set is refused as today.** An element whose type is
+neither the registry's nor a type of a passed set is `document.unknown_type`
+(the private `node_findings/3` in `lib/riddler/screens/document.ex` at
+`fe2020f`), and what it carries is carried nowhere, as for any type the
+registry does not know. Its message names the registry's types and the
+passed sets'. A document validated with no set passed is answered as at
+`fe2020f`, finding for finding.
+
+**The core registry stays closed.** The registry's `@types`
+(`lib/riddler/screens/registry.ex` at `fe2020f`) gains `group` and `row` by
+the amendment above of this date and nothing by this one. No function adds
+a type to it, and a host's kind never enters it.
+
+**What a host's kind is.** A kind is an element type of version 1 and of
+version 2 alike, admitted with the fields its module's `fields/0` names, as
+every type is. Everything an element needs that is not particular to its
+type - the key, the condition, the templates, the duplicate check - is done
+for a kind as for any element, as the moduledoc of `Riddler.Screens.Type`
+at `fe2020f` says of every type: a field of a kind named as one of the
+package's template fields is a template. A kind is a leaf: it holds no
+`elements` and is never transparent, so a client whose sets do not hold it
+is refused the screen and never handed its children. It is not a question
+and not a button: it asks the visitor nothing, and it raises no outcome,
+`"moves"` listing the outcomes of shown `button` elements (the private
+`outcomes/1` in `lib/riddler/journey.ex` at `fe2020f`). Presented, a shown
+kind's element carries its admitted fields in data form, its templates
+rendered, as any element does.
+
+**A set the call cannot read is an argument error.** A passed set whose name
+is not of the shape, whose owner is `riddler`, which names a type the
+registry knows, or which shares its name or a type name with another set
+passed to the same call, makes the call raise `ArgumentError` naming the
+set. A set module is the host's code, passed beside its data, as a root
+that is not a map is refused by a guard at `fe2020f` (`present/3` in
+`lib/riddler/journey.ex`); no document, context or response a visitor can
+produce raises.
+
+### Typespecs
+
+A contract for the code half, as the record's own typespecs are.
+
+```elixir
+defmodule Riddler.Screens.TypeSet do
+  @callback name() :: String.t()
+  @callback types() :: %{String.t() => module()}
+  @callback schema(type :: String.t()) :: map()
+end
+
+# Riddler.Screens.Document; opts: optionally sets: [module()]
+@spec admit(term(), keyword()) :: t() | nil
+@spec validate(t(), keyword()) :: {:ok, t()} | {:error, [Finding.t()]}
+```
+
+### Worked examples
+
+These are from patron registration, the example world the repository names
+for new teaching text. The library shows a new patron a preview of the card
+it is about to print, a kind of its own:
+
+```elixir
+defmodule Library.Kinds do
+  @behaviour Riddler.Screens.TypeSet
+
+  @impl true
+  def name, do: "library.kinds/1"
+
+  @impl true
+  def types, do: %{"card_preview" => Library.Kinds.CardPreview}
+
+  @impl true
+  def schema("card_preview") do
+    %{
+      "type" => "object",
+      "required" => ["type", "key", "label"],
+      "properties" => %{
+        "type" => %{"const" => "card_preview"},
+        "key" => %{"type" => "string"},
+        "label" => %{"type" => "string"}
+      }
+    }
+  end
+end
+
+defmodule Library.Kinds.CardPreview do
+  @behaviour Riddler.Screens.Type
+
+  @impl true
+  def fields, do: %{required: [:label], optional: []}
+
+  @impl true
+  def validate(_element), do: []
+end
+```
+
+A version 2 document with a screen showing one:
+
+```json
+{
+  "schema_version": 2,
+  "id": "patron_registration",
+  "screens": [
+    {
+      "key": "card_ready",
+      "title": "Your card is ready",
+      "elements": [
+        {
+          "type": "card_preview",
+          "key": "new_card",
+          "label": "Library card for {{ context.first_name }}"
+        },
+        {
+          "type": "button",
+          "key": "card_done",
+          "label": "Finish",
+          "outcome": "card_seen"
+        }
+      ]
+    }
+  ]
+}
+```
+
+- Admitted and validated with `sets: [Library.Kinds]`: `{:ok, document}`,
+  `new_card` carrying its `label`. Resolved for a root whose `"context"` is
+  `{"first_name": "Ada"}`, `new_card` is `{"type": "card_preview", "key":
+  "new_card", "label": "Library card for Ada"}`.
+- Admitted and validated with no set: `document.unknown_type` on
+  `new_card`, as riddler 0.9.0 answers.
+- With `sets: [Library.Kinds, Library.MoreKinds]`, where the second also
+  names `card_preview`, or with a set whose `name/0` is
+  `"riddler.kinds/1"`: `ArgumentError`, naming the set.
+- Presented with `"sets" => [Library.Kinds]`, the screen is handed as is to
+  a client naming `library.kinds/1` beside a core set, and refused with
+  `unsupported_elements` to one that does not, by ADR-0005's companion
+  amendment.
+
+### Why an amendment and not a note
+
+`docs/adr/README.md` states the test: an entry is an Amendment where "the rule
+stated above answers a call one way, and this entry answers the same call
+another". At `fe2020f` an element whose type the registry does not know is
+`document.unknown_type` in every call; from this entry, a call passed a set
+holding that type admits it. Two functions gain an argument and the
+package gains a behaviour.
+
+### What is unchanged
+
+A call passed no set admits, validates, resolves and presents as at
+`fe2020f`. The registry's types are the ones the amendment above of this
+date gives it. Every element type, field, finding code and refusal stands;
+`document.unknown_type` keeps its code. A host's kind is never admitted by
+application configuration, a process or a global table. The runtime
+dependencies stay `predicator` and `solid`. The vocabulary is the record's:
+`responses`, `context`, `outcome`, `writes`, `elements`, `element_key`, and
+a question owns its `answer_options`.
+
+### What this does not decide
+
+- Whether a host's kind may hold elements, collect a response or raise an
+  outcome; in this entry it does none of these.
+- The first host's own kinds and documents.
+- What the authoring schema and its instructions write for a set's kinds,
+  beyond reading each kind's fragment.

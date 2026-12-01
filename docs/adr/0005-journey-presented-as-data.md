@@ -2882,3 +2882,341 @@ a question owns its `answer_options`.
 - How a client draws a group, a row or a weight.
 - The transport, identity for the anonymous visitor and streaming, as the
   amendments above leave them.
+
+---
+
+## Amendment, 2026-12-01: named type sets, the sets a client supports, and the answer fitted to them
+
+Status: proposed
+
+Recorded 2026-12-01, bead rd-kw4i, the companion of ADR-0002's amendment of
+the same date headed "a host's own kinds, in a set the host writes and
+passes", which decides what a host's kind is and where its set is passed;
+this entry decides the sets, what a client says it supports, and what a
+present answers for it. That the element types are named sets a client
+advertises on every present, that a transparent container is flattened for
+a client that does not know it, and that a type a client does not know is a
+refusal the host can route, was ruled by the operator, 2026-11-24. That the
+core's sets are `riddler.screens/<n>`, `riddler.screens/1` being the eleven
+types riddler 0.9.0 shipped and `riddler.screens/2` adding `group` and
+`row`, that a host's set is `<host>.<name>/<n>`, and that a client naming no
+set means `riddler.screens/1`, was ruled by the operator, 2026-11-30. That a
+titled group, flattened, has its title presented as a heading before its
+children was ruled by the operator, 2026-11-30. That the refusal is "a
+waiting answer with reason unsupported_elements and no retry, which every
+transport already carries; the host's module may answer its own fallback
+screen instead" was ruled by the operator, 2026-11-30. That
+`Riddler.Journey.present/3` takes the sets in its options, that
+`Riddler.Journey.Host` gains an optional `present/2`, and that a transport
+calls it when the host exports it and otherwise calls `present/1` and fits
+the answer itself, so that a host written for 0.9.0 keeps working, was ruled
+by the operator, 2026-11-30. The rest - the spelling of the options, what a
+set name the package does not know means, the heading's key and level, what
+a flattened container drops, the shape of `present/2`'s options, and the
+name and shape of the function a transport fits with - is this entry's own,
+written 2026-12-01 at `proposed`.
+
+Every cite below of the package as it stands is read at `fe2020f`. The code
+half is a separate request; nothing below is citable from `lib/`, `priv/` or
+`corpus/` until it lands, so what it adds is described here, not cited.
+
+### What the record now decides
+
+**A type set is a name and a fixed list of element types.** A set's name is
+`<owner>.<name>/<n>`: `<owner>` and `<name>` each match
+`[a-z][a-z0-9_]*`, and `<n>`, the set's own version, is an integer from 1.
+The core's sets are owned by `riddler`, are named `riddler.screens/<n>`, and
+are derived from the registry; no other owner is `riddler`. Each core name
+names exactly the list below:
+
+| Set | Its types |
+|---|---|
+| `riddler.screens/1` | `boolean_question`, `button`, `choice_question`, `divider`, `heading`, `image`, `link`, `secret_question`, `text`, `text_question` and `variant` |
+| `riddler.screens/2` | the eleven of `riddler.screens/1`, and `group` and `row` |
+
+The eleven are the module attribute `@types` in
+`lib/riddler/screens/registry.ex` at `fe2020f`, unchanged since the commit
+tagged `v0.9.0`. `group` and `row` are the types ADR-0002's amendment of
+this date headed "`group` and `row`, containers that survive resolution"
+adds to the registry; the package reads `riddler.screens/2` from the release
+that carries that amendment's code half. A `variant` is in
+`riddler.screens/1` and never matters to a client: resolution replaces it
+with its winner or with nothing, so no presented screen carries one. A
+host's set is named by the host, `<host>.<name>/<n>` with `<host>` not
+`riddler` (the library's: `library.kinds/1`), and holds the host's own
+kinds, as ADR-0002's companion amendment of this date decides.
+
+**A client names the sets it supports on every present, and naming none is
+naming `riddler.screens/1`.** A client lists every set it supports, the
+core's and a host's alike. In `present/3` the sets arrive in a screen
+status's options: `{:screen, key, opts}`, `opts` carrying `"supports"`, a
+list of set names, each a string. `{:screen, key}`, an `opts` with no
+`"supports"`, and a `"supports"` that is an empty list each name no set,
+and are read as `["riddler.screens/1"]`. A name the package does not know -
+a core number it has no list for, or a host's set the call was not passed -
+holds no type: it is not refused, and it adds nothing. A `"supports"` that
+is not a list of strings is `{:error, :unknown_status}`, as an `opts` whose
+`"back"` is not a boolean is at `fe2020f` (the `present/3` doc). The host's
+own sets arrive beside it under `"sets"`, a list of the set modules
+ADR-0002's companion amendment describes, and a `"sets"` that is not a list
+is `{:error, :unknown_status}` too. `:waiting`, `:done` and their forms take
+no sets: their answers carry no screen.
+
+**A present answers one of three.** For a screen status, `present/3`
+resolves the screen as before and then fits it to the supported types, the
+union of the types of every named set the package knows:
+
+1. Every shown element, at any depth, has a supported type: the answer is
+   the screen as is.
+2. Otherwise every shown `group` and `row` whose type is not supported is
+   replaced by its shown children, in order, as the next paragraph says.
+   If every element then shown has a supported type, the answer is that
+   flattened screen.
+3. Otherwise a shown element whose type is not transparent is outside
+   every named set, and the answer is `%{"state" => "waiting", "reason" =>
+   "unsupported_elements"}`, with no `"retry_after_ms"`.
+
+`group` and `row` are the only transparent types: each adds arrangement and
+no meaning a visitor reads, so its children in order say what it said. No
+other type is, a host's kind included, so an element of any other type that
+the client's sets do not hold is the third answer, never replaced. Whether
+an element is shown is resolution's, as before: an element a condition hid,
+a candidate that did not win, or a container left absent is not shown and is
+never weighed.
+
+**A flattened group's title is a `heading` before its children.** A group
+with a `"title"`, replaced, is replaced first by a heading and then by its
+children. The heading carries `"type"` `"heading"`; the group's `"key"`,
+which names nothing else once the group is gone, so every key stays unique;
+`"level"`, the number of groups and rows the group sat inside plus one, so 2
+for a group on the screen's own list and at most 4, ADR-0002's amendment of
+this date admitting three containers deep; and `"text"`, the title as
+rendered. Nothing else of a replaced container reaches the answer: a group's
+`"style"`, a row's `"align"` and `"justify"`, its children's `"weight"` and
+the container's accessible fields are dropped. An untitled group and a row
+leave no element of their own. A container ADR-0002's amendment of this date
+leaves absent, with no shown child, is absent here too, and its title with
+it. The diagnostics are not changed by fitting: a missing variable in a
+replaced group's title is reported as it was.
+
+**`"moves"` is unchanged by fitting.** Flattening keeps the order of every
+element it keeps, so the depth-first order of the amendment above of this
+date headed "a presented screen's elements are a tree" is the order of the
+flattened list, and `"outcomes"` lists the same outcomes in the same order.
+`"back"` and `"progress"` are unchanged on a screen answer. The third answer
+carries no `"screen"`, no `"moves"` and no `"progress"`: it is a waiting
+answer, and carries what a waiting answer carries.
+
+**The refusal is a waiting answer the host may route.** `unsupported_elements`
+is a value of a waiting answer's `"reason"`, the first this package writes
+itself. The presented answer's schema types `"reason"` as a string
+(`priv/schemas/presented-answer.schema.json` at `fe2020f`), so no schema
+changes. There is no `"retry_after_ms"`: asking again with the same sets
+answers the same. A host that would show the visitor something else, its
+own fallback screen, answers that in its place, through `present/2`.
+
+**How the sets reach the host's module: an optional `present/2`.**
+`Riddler.Journey.Host` gains `present/2`, an optional callback:
+`present(journey, opts)`, where `opts` is a string-keyed map carrying
+`"supports"`, the list of set names the client sent, and no `"supports"`
+when the client named none. It answers what `present/1` answers,
+`{:ok, scope, answer}` or `{:error, :no_such_journey}`, with `answer`
+already fitted: a host passes `"supports"` on into its `{:screen, key,
+opts}` status, with its own sets under `"sets"`, and may answer anything
+`present/3` answers in place of the refusal. A transport calls `present/2`
+when the host exports it and hands its answer on as the host answered it.
+When the host does not export it, the transport calls `present/1`, as
+before, and fits the answer itself with `Riddler.Journey.fit/2`. The four
+callbacks `Riddler.Journey.Host` declares at `fe2020f`
+(`lib/riddler/journey/host.ex`) are unchanged, so a host written for 0.9.0
+compiles and answers as before, and its clients get flattening from the
+transport.
+
+**`Riddler.Journey.fit/2` fits an answer a transport holds.** `fit(answer,
+opts)` takes a presented answer and the `opts` a transport would pass to
+`present/2`, and answers `{:ok, answer}`, the answer fitted by the three
+answers above over the core's sets alone: no host's set is passed to it, so
+a name that is not a core set's holds no type there. It reads `"supports"`
+and nothing else of `opts`. A waiting or done answer is answered as it is,
+and so is a screen answer every type of which is supported, so fitting an
+answer twice answers what fitting it once does. An `opts` whose
+`"supports"` is not a list of strings is `{:error, :unknown_status}`, the
+refusal `present/3` gives for it, so a transport handles one refusal. It is
+pure, as every function of `Riddler.Journey` is, and reads no document. A
+host whose documents carry its own kinds therefore exports `present/2`: a
+transport's own fit knows only the core's sets.
+
+**Every answer a client is handed is fitted to the sets it named.** That
+holds of a transport's answer to a start, a submit and a back as of a
+present. Which call a transport makes to fit the answer `start/2`,
+`submit/2` and `back/2` return is the transport's, and is recorded in its
+own package's record.
+
+**A document of riddler 0.9.0's vocabulary, presented to a caller that
+names no set, answers exactly as riddler 0.9.0 answered it.** Naming no set
+is naming `riddler.screens/1`, which holds every type riddler 0.9.0 could
+present. Such a document shows nothing outside it, so its answer is the
+first, the screen as is, byte for byte the answer of the commit tagged
+`v0.9.0`. That holds of a version 1 document, which cannot spell a group or
+a row, and of a version 2 document that writes neither. A host written for
+0.9.0 passes no `"supports"` and is handed that answer, and so is a client
+whose transport fits it with `fit/2`.
+
+**The tree is presented to a client that names `riddler.screens/2`.** The
+amendment above of this date presents a shown group or row as an element
+carrying its own `"elements"`. From this entry that is the answer for a
+caller whose sets hold `group` and `row`; a caller that names no set, or
+only `riddler.screens/1`, is handed the second answer. Its worked example,
+`present(document, {:screen, "patron_name"}, root)`, names no set, so it
+answers the flattened screen below; the tree it shows is the answer to
+`present(document, {:screen, "patron_name", %{"supports" =>
+["riddler.screens/2"]}}, root)`. What that amendment leaves to "a later
+entry" under "What this does not decide" - what a client that does not know
+`group` or `row` is handed, and how a client says which types it knows - is
+this entry.
+
+### Typespecs
+
+A contract for the code half, as the record's own typespecs are. Elixir's
+typespecs cannot name a literal string key, so the keys are in the
+comments.
+
+```elixir
+# Riddler.Journey
+@typedoc """
+Optionally "back" => boolean(), "progress" => %{"step" => pos_integer(),
+"of" => pos_integer()}, "supports" => [String.t()], the names of the sets
+the client supports, and "sets" => [module()], the host's own set modules.
+Other keys are not read.
+"""
+@type screen_opts :: map()
+
+# opts: optionally "supports" => [String.t()]; other keys are not read.
+@spec fit(answer(), map()) :: {:ok, answer()} | {:error, :unknown_status}
+
+# Riddler.Journey.Host
+# opts: optionally "supports" => [String.t()], as the client sent it.
+@callback present(journey(), opts :: map()) ::
+            {:ok, Scope.t(), Journey.answer()} | {:error, :no_such_journey}
+
+@optional_callbacks present: 2
+```
+
+Every other type in the record and its amendments is unchanged.
+
+### Worked examples
+
+Patron registration, the screen `"patron_name"` of ADR-0002's amendment of
+this date headed "`group` and `row`, containers that survive resolution",
+with a root whose `"context"` is `{"first_name": "Ada", "age": 34}`.
+
+Named `riddler.screens/2`, `present(document, {:screen, "patron_name",
+%{"supports" => ["riddler.screens/2"]}}, root)` answers the tree of the
+amendment above of this date, as it shows it.
+
+Named no set, `present(document, {:screen, "patron_name"}, root)` answers:
+
+```elixir
+#=> {:ok,
+#    %{
+#      "state" => "screen",
+#      "screen" => %{
+#        "key" => "patron_name",
+#        "title" => "Your name",
+#        "elements" => [
+#          %{"type" => "heading", "key" => "name_card", "level" => 2,
+#            "text" => "Name on your card, Ada"},
+#          %{"type" => "text_question", "key" => "given_name",
+#            "label" => "Given name", "required" => true},
+#          %{"type" => "text_question", "key" => "family_name",
+#            "label" => "Family name", "required" => true},
+#          %{"type" => "text", "key" => "adult_notice",
+#            "text" => "Your card is ready the same day."},
+#          %{"type" => "button", "key" => "name_next", "label" => "Continue",
+#            "outcome" => "name_submitted"}
+#        ],
+#        "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
+#      },
+#      "moves" => %{"outcomes" => ["name_submitted"], "back" => false}
+#    }}
+```
+
+The group's title is a level 2 heading under the group's key; the row
+leaves nothing of its own; the two questions follow in order without their
+weights. The submit is the one the tree takes, since a response is keyed by
+its question wherever the question sits. `"supports" =>
+["riddler.screens/1"]`, `"supports" => []` and `"supports" =>
+["riddler.screens/1", "riddler.screens/9"]` each answer the same.
+`Riddler.Journey.fit(tree_answer, %{})`, over the tree answer named
+`riddler.screens/2` above, answers it too.
+
+The library's own kind. The screen `"card_ready"` shows a `card_preview`,
+the kind of the set `library.kinds/1` that ADR-0002's companion amendment
+of this date writes, and a button raising `"card_seen"`. With
+`"sets" => [Library.Kinds]`:
+
+- `"supports" => ["riddler.screens/2", "library.kinds/1"]`: the screen as
+  is, the `card_preview` element among its `"elements"`.
+- `"supports" => ["riddler.screens/2"]`: `{:ok, %{"state" => "waiting",
+  "reason" => "unsupported_elements"}}`. A `card_preview` is not
+  transparent, so nothing replaces it.
+- `"supports" => ["riddler.screens/2", "library.kinds/1"]` and no
+  `"sets"`: the same refusal, since the call was not passed the set that
+  names `library.kinds/1`.
+
+A host that would rather show such a client a screen of its own routes the
+refusal in its `present/2`:
+
+```elixir
+@impl true
+def present(journey, opts) do
+  # Builds the Journey's status with opts' "supports" and the library's
+  # own sets under "sets", and calls Riddler.Journey.present/3. Where that
+  # answers the unsupported_elements refusal, the host may present its own
+  # fallback screen instead. Answers {:ok, scope, answer}, or
+  # {:error, :no_such_journey}.
+end
+```
+
+### Why an amendment and not a note
+
+`docs/adr/README.md` states the test: an entry is an Amendment where "the rule
+stated above answers a call one way, and this entry answers the same call
+another". The amendment above of this date answers `present(document,
+{:screen, "patron_name"}, root)` with a tree; this entry answers the same
+call with a flat list. `present/3` at `fe2020f` does not read a
+`"supports"` key in a screen status's options; from this entry it does. And
+`Riddler.Journey.Host` gains a callback.
+
+### What is unchanged
+
+The status shapes and the refusals they give, `"back"`, `"progress"`, the
+waiting answer's `"reason"` and `"retry_after_ms"` as a host supplies them,
+the done answer and its `"result"`, the submit and `decode_submit/1`,
+`put_context/2`, `Riddler.Journey.Access`, the scope, the diagnostics, a
+finding's wire form and every schema under `priv/schemas/` are unchanged.
+The four callbacks of `Riddler.Journey.Host` are unchanged. A document of
+riddler 0.9.0's vocabulary presented to a caller that names no set answers
+as riddler 0.9.0 answered it. The one difference a host written for 0.9.0
+can meet is a `"supports"` or `"sets"` key it put in a screen status's
+options, which `present/3` did not read at `fe2020f` and reads from this
+entry. Decision 6 stands as the note above of 2026-11-26 reads it: fitting
+is pure, and the package reads a set from the call and from no store,
+process, application configuration or global table. The vocabulary is the
+record's: `responses`, `context`, `outcome`, `writes`, `elements`,
+`element_key`, and a question owns its `answer_options`.
+
+### What this does not decide
+
+- Which call a transport makes to fit the answer of a start, a submit or a
+  back, and how a client of each transport names its sets; each transport's
+  own record decides these.
+- A core set after `riddler.screens/2`.
+- How a client tells the visitor about a refusal, and what a host's fallback
+  screen holds; each is the client's or the host's.
+- How a client draws a group, a row or a weight, as the amendment above of
+  this date leaves it. The fallback of the amendment above of 2026-11-18
+  stands for a client that meets, all the same, a type it was not built
+  for.
+- The transport, identity for the anonymous visitor and streaming, as the
+  amendments above leave them.
