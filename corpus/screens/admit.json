@@ -734,6 +734,39 @@
         "admitted": true,
         "findings": [
           {
+            "code": "document.invalid_key",
+            "element_key": "account_heading\n",
+            "field": "key"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "account_heading\n",
+                  "level": 1,
+                  "text": "Create your account",
+                  "type": "heading"
+                }
+              ],
+              "key": "account",
+              "title": "Create your account"
+            }
+          ]
+        }
+      },
+      "name": "A key ending in a newline is refused"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
             "code": "document.missing_field",
             "element_key": "account_heading",
             "field": "text"
@@ -8967,6 +9000,45 @@
         }
       },
       "name": "A check's code outside the check namespace is refused, a code the package raises included"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.invalid_check",
+            "element_key": "work_email_again",
+            "field": "checks"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "checks": [
+                    {
+                      "code": "check.emails_differ\n",
+                      "condition": "responses.work_email_again == responses.work_email",
+                      "message": "The two email addresses do not match."
+                    }
+                  ],
+                  "key": "work_email_again",
+                  "label": "Type the email again",
+                  "type": "text_question"
+                }
+              ],
+              "key": "account",
+              "title": "Create your account"
+            }
+          ]
+        }
+      },
+      "name": "A check's code ending in a newline is refused"
     },
     {
       "expected": {

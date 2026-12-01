@@ -29,8 +29,10 @@ defmodule Riddler.Screens.Checks do
 
   # An author's code: `check` and one or more segments after it, each in the
   # key shape. This package raises no code beginning `check.` itself, so an
-  # author's code never collides with one of the package's.
-  @code_shape ~r/^check(\.[a-z][a-z0-9_]*)+$/
+  # author's code never collides with one of the package's. As with the key
+  # shape, the lookahead refuses a final newline, which `$` alone matches
+  # before here and not in a JSON Schema `pattern`.
+  @code_shape ~r/^check(\.[a-z][a-z0-9_]*)+(?!\n)$/
 
   @doc false
   @spec question_types() :: [String.t()]

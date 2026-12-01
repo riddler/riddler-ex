@@ -518,6 +518,22 @@ defmodule Riddler.Screens.DocumentTest do
       assert missing.element_key == nil
     end
 
+    # Sabotage: anchored the key shape at `$` again, which also matches before
+    # a final newline; both keys were admitted and this went red.
+    test "a key ending in a newline is not key-shaped, on an element or a screen" do
+      element = document([%{"type" => "text", "key" => "account_intro\n", "text" => "Hi"}])
+
+      assert {:error,
+              [%{code: "document.invalid_key", field: "key", element_key: "account_intro\n"}]} =
+               element |> Document.admit() |> Document.validate()
+
+      screen =
+        document([%{"type" => "text", "key" => "intro", "text" => "Hi"}], %{"key" => "account\n"})
+
+      assert {:error, [%{code: "document.invalid_key", element_key: "account\n"}]} =
+               screen |> Document.admit() |> Document.validate()
+    end
+
     # `admit/1` answers `nil` for a key that is not a string, so this is a
     # struct built by hand, and what it holds is that `validate/1` answers one.
     #
