@@ -39,7 +39,7 @@
       "description": "A question's check: a condition its response has to satisfy, the author's code and the message shown when it does not.",
       "properties": {
         "code": {
-          "pattern": "^check(\\.[a-z][a-z0-9_]*)+$",
+          "pattern": "^check(\\.[a-z][a-z0-9_]*)+(?!\\n)$",
           "type": "string"
         },
         "condition": {
@@ -89,7 +89,7 @@
               "format": {},
               "help": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -128,7 +128,7 @@
                 "type": "string"
               },
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -190,7 +190,7 @@
                       "type": "string"
                     },
                     "value": {
-                      "pattern": "^[a-z][a-z0-9_]*$",
+                      "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                       "type": "string"
                     }
                   },
@@ -216,7 +216,7 @@
               "format": {},
               "help": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -261,7 +261,7 @@
                 "type": "string"
               },
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "type": {
@@ -295,7 +295,7 @@
                 "type": "string"
               },
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "level": {},
@@ -335,7 +335,7 @@
               },
               "fit": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "size": {},
@@ -374,7 +374,7 @@
               },
               "href": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -419,7 +419,7 @@
               },
               "help": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -457,7 +457,7 @@
                 "type": "string"
               },
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "style": {},
@@ -503,7 +503,7 @@
               "format": {},
               "help": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -548,7 +548,7 @@
                 "type": "string"
               },
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "nodes": {
@@ -624,7 +624,7 @@
               "format": {},
               "help": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -663,7 +663,7 @@
                 "type": "string"
               },
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -725,7 +725,7 @@
                       "type": "string"
                     },
                     "value": {
-                      "pattern": "^[a-z][a-z0-9_]*$",
+                      "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                       "type": "string"
                     }
                   },
@@ -751,7 +751,7 @@
               "format": {},
               "help": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -796,7 +796,7 @@
                 "type": "string"
               },
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "type": {
@@ -830,7 +830,7 @@
                 "type": "string"
               },
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "level": {},
@@ -870,7 +870,7 @@
               },
               "fit": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "size": {},
@@ -909,7 +909,7 @@
               },
               "href": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -954,7 +954,7 @@
               },
               "help": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -992,7 +992,7 @@
                 "type": "string"
               },
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "style": {},
@@ -1038,7 +1038,7 @@
               "format": {},
               "help": {},
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "label": {},
@@ -1089,7 +1089,7 @@
                 "type": "array"
               },
               "key": {
-                "pattern": "^[a-z][a-z0-9_]*$",
+                "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
                 "type": "string"
               },
               "type": {
@@ -1132,7 +1132,7 @@
       "description": "A screen of a version 1 document: its key, its title, and its elements under nodes.",
       "properties": {
         "key": {
-          "pattern": "^[a-z][a-z0-9_]*$",
+          "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
           "type": "string"
         },
         "nodes": {
@@ -1162,7 +1162,7 @@
           "type": "array"
         },
         "key": {
-          "pattern": "^[a-z][a-z0-9_]*$",
+          "pattern": "^[a-z][a-z0-9_]*(?!\\n)$",
           "type": "string"
         },
         "title": {

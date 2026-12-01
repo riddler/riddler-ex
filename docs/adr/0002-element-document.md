@@ -6217,3 +6217,73 @@ Three sentences are read, not changed:
   of this date at the foot of ADR-0001 reads them by `element_key`.
 
 The notes above that read any of the four stand under the acceptance.
+
+---
+
+## Amendment, 2026-12-01: a key or a check's code that ends in a newline is not in its shape
+
+Status: proposed
+
+Recorded 2026-12-01, bead rd-duz0. That a key or a check's code ending in a
+newline is refused, where riddler 0.9.0 admitted one, was ruled by the
+operator, 2026-11-30. The rest - the wording below, and that the refusal
+reuses the two finding codes these shapes already raise - is this entry's
+own, written 2026-12-01 at `proposed`.
+
+The record says a key "matches `[a-z][a-z0-9_]*`" (the paragraph opening
+"Every node has a `key`"), and the amendment above headed "a question's
+`checks`, conditions its author writes and the host's validation evaluates"
+says a check's `code` is `check` and one or more segments "matching
+`[a-z][a-z0-9_]*`". Read as a whole-string match, neither admits a trailing
+newline. The code half of each, up to and including riddler 0.9.0, anchored
+its pattern at an end that also matches just before a final newline, so a
+key such as `account_heading` followed by a newline, and a code such as
+`check.emails_differ` followed by one, were admitted and carried as written,
+newline included. The Note of 2026-10-20 already reads an option's `value`
+as held to the key pattern "anchored at the string's end"; a key and a code
+were not.
+
+### What the record now decides
+
+- A screen's or an element's `key` that ends in a newline is not in the key
+  shape. It is `document.invalid_key`, its `field` `key` and its
+  `element_key` the key as written, as for any other key out of the shape.
+- A check's `code` that ends in a newline is not in the `check.` shape. It is
+  `document.invalid_check`, its `field` `checks` and its `element_key` the
+  question's, as for any other code out of the shape (the row "a `code`
+  that is not a string in the `check.` shape" of that amendment's table).
+- The authoring schema's `pattern` for a key and for a check's `code` is
+  the same source the runtime matches with, and it refuses a trailing
+  newline under both readings: the runtime's, where the end anchor also
+  matches before a final newline and a lookahead refuses one, and a JSON
+  Schema validator's, where the end anchor is the end of the string and the
+  lookahead adds nothing. So an authoring tool and admission agree on such
+  a key and such a code.
+
+The code half is the module attributes `@key_shape` in
+`lib/riddler/screens/document.ex` and `@code_shape` in
+`lib/riddler/screens/checks.ex`, in the request that carries this entry,
+cited by anchor alone; `corpus/screens/admit.json` carries a case for each,
+named "A key ending in a newline is refused" and "A check's code ending in a
+newline is refused".
+
+### Why an amendment and not a note
+
+`docs/adr/README.md` names a new refusal as sufficient for an Amendment, and
+this entry adds one: a key or a code ending in a newline was admitted by
+riddler 0.9.0 with no finding, and this entry refuses it.
+
+### What is unchanged
+
+Every key and every code that does not end in a newline is admitted or
+refused as before. The finding codes are the ones the record and the
+amendment above already name, `document.invalid_key` and
+`document.invalid_check`; no code is added. An option's `value` keeps its
+own anchored pattern. The transport schema, `priv/schemas/screen-document.schema.json`,
+types no key or code pattern and is unchanged.
+
+### What this does not decide
+
+- Whether other patterns in the package that end at the same anchor (a
+  button's response path, the `email` and `phone` formats of response
+  validation) refuse a trailing newline; each is a later record's.

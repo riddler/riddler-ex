@@ -223,6 +223,24 @@ defmodule Riddler.Screens.ChecksTest do
                []
     end
 
+    # Sabotage: anchored the code shape at `$` again, which also matches
+    # before a final newline; the code was admitted and this went red.
+    test "an author's code ending in a newline is not in the check shape" do
+      findings =
+        admit_findings([
+          question(%{"checks" => [Map.put(@emails_differ, "code", "check.emails_differ\n")]})
+        ])
+
+      assert [
+               %Finding{
+                 code: "document.invalid_check",
+                 field: "checks",
+                 element_key: "work_email"
+               }
+             ] =
+               findings
+    end
+
     # Sabotage: made the repeated-code clause never fire; the second entry
     # raised nothing and this went red.
     test "two checks on one question may not carry one code, and two questions may" do

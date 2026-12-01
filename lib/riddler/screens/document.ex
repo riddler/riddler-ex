@@ -357,7 +357,12 @@ defmodule Riddler.Screens.Document do
   # themselves belong to response validation.
   @formats ["email", "phone", "pattern", "integer", "number", "date", "time", "datetime"]
 
-  @key_shape ~r/^[a-z][a-z0-9_]*$/
+  # A key: a lower-case letter, then lower-case letters, digits and
+  # underscores, and nothing after them. Here `$` also matches before a final
+  # newline, so the lookahead refuses one; a JSON Schema `pattern` reads `$`
+  # as the end of the string and the lookahead as a no-op, so the source
+  # reads the same in the authoring schema.
+  @key_shape ~r/^[a-z][a-z0-9_]*(?!\n)$/
 
   # The scalars the document schema types, each with the JSON type it gives
   # it. A value of another type in one of them is not a document to the
