@@ -6308,7 +6308,7 @@ counts toward the depth, how each constraint reads through a `variant`,
 the finding each refusal raises, and what admission and resolution do with
 a container - is this entry's own, written 2026-12-01 at `proposed`.
 
-Every cite below of the package as it stands is read at `ec4af52`. The code
+Every cite below of the package as it stands is read at `5b74d3a`. The code
 half is a separate request; nothing below is citable from `lib/`, `priv/` or
 `corpus/` until it lands, so what it adds is described here, not cited.
 ADR-0005 carries the companion amendment of the same date, headed "a
@@ -6316,7 +6316,7 @@ presented screen's elements are a tree", for what of this crosses the wire.
 
 ### What the record now decides
 
-**The registry gains `group` and `row`, and only those.** At `ec4af52` the
+**The registry gains `group` and `row`, and only those.** At `5b74d3a` the
 registry knows `boolean_question`, `button`, `choice_question`, `divider`,
 `heading`, `image`, `link`, `secret_question`, `text`, `text_question` and
 `variant` (the module attribute `@types` in
@@ -6436,7 +6436,7 @@ version is, an element whose `type` is `group` or `row` is
 `document.unknown_type`, its message naming the types version 1 knows, and
 what it carries is carried nowhere, as for any type the registry does not
 know. So a version 1 document cannot spell a container that survives
-resolution, every version 1 document admitted at `ec4af52` is admitted
+resolution, every version 1 document admitted at `5b74d3a` is admitted
 unchanged, and the upgrade task's two changes stay the whole of what it
 does.
 
@@ -6481,7 +6481,7 @@ compares the buttons a screen can show together, and a group's or a row's
 children are shown together: two buttons under one group or one row, or
 under any two containers on a screen, are compared, and only two buttons in
 different arms of one `variant` are exempt, as today (the moduledoc of
-`Riddler.Screens.Document` at `ec4af52`, its `document.duplicate_outcome`
+`Riddler.Screens.Document` at `5b74d3a`, its `document.duplicate_outcome`
 bullet).
 
 ### Typespecs
@@ -6686,10 +6686,10 @@ refusals, the mark the README names as sufficient.
 ### What is unchanged
 
 A document that carries no `group` and no `row` is admitted, validated and
-resolved as at `ec4af52`, finding for finding, and its resolved screen is a
+resolved as at `5b74d3a`, finding for finding, and its resolved screen is a
 flat list as before, with one exception: a version 2 document that carries
 `weight` on an element that is not a row's child, which `validate/1`
-admitted at `ec4af52` with the field dropped, is now refused
+admitted at `5b74d3a` with the field dropped, is now refused
 `document.weight_outside_row`. A version 1 document answers as before,
 `weight` or not. A `variant`, its candidates, its first-match rule and
 its two refusals are unchanged. Every other element type, field, finding
