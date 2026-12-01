@@ -2701,3 +2701,180 @@ decides nothing.
   is allowed only as a formatting-only change, labelled so, whose
   word-level diff shows no changed word; it is not made inside a note, which
   adds lines and removes none, so the line is left.
+
+---
+
+## Amendment, 2026-12-01: a presented screen's elements are a tree
+
+Status: proposed
+
+Recorded 2026-12-01, bead rd-pnvr, the companion of ADR-0002's amendment of
+the same date headed "`group` and `row`, containers that survive
+resolution", which decides the two types, admission, the admit constraints
+and resolution; this entry decides what of that crosses the wire. That the
+layout vocabulary is `group` and `row`, a card being a style of `group`, and
+that `align`, `justify` and `weight` are closed sets a renderer may ignore,
+were ruled by the operator, 2026-11-24. The rest - the presented shape of a
+container, the order of `"outcomes"`, and what a version 1 document presents
+- is this entry's own, written 2026-12-01 at `proposed`.
+
+Every cite below of the package as it stands is read at `ec4af52`. The code
+half is a separate request; nothing below is citable from `lib/`, `priv/` or
+`corpus/` until it lands, so what it adds is described here, not cited.
+
+### What the record now decides
+
+**A presented screen's `"elements"` are a tree.** Decision 3 says
+`"screen"` holds the screen `resolve_screen/3` answers, in its data form,
+"each container collapsed to its winner". From this entry a shown `group`
+or `row` is not collapsed: it is an element of the presented screen, in the
+place the document wrote it, carrying its own `"elements"`, the shown
+children ADR-0002's amendment of this date resolves, each in the same data
+form, to any depth that amendment admits. A presented group carries
+`"type"`, `"key"` and `"elements"`, with `"title"`, rendered, and `"style"`,
+as written, where the document wrote them; a presented row carries
+`"type"`, `"key"` and `"elements"`, with `"align"` and `"justify"`, as
+written, where the document wrote them; a row's child carries `"weight"`,
+as written, where the document wrote one. Each may carry the two accessible
+fields any element carries. No presented container carries `"condition"`,
+and none is empty: a container with no shown child is absent, as that
+amendment decides. A `variant` is still replaced by its winner wherever it
+sits, so the only elements of a presented screen that carry `"elements"` are
+groups and rows.
+
+**`"moves"` lists the shown buttons depth-first, in document order.** The
+amendment above of 2026-11-24 headed "a presented screen carries
+`elements`, and a finding `element_key`" says `"outcomes"` is the `outcome`
+of each button among the presented screen's `"elements"`, in document order.
+With a tree, "among" reaches every shown button at any depth, and the order
+is depth-first: a container's buttons are listed where the container stands,
+before anything that follows it. A button is listed exactly when it is
+shown, as before; a button under a hidden or absent container is not shown.
+The private `outcomes/1` in `lib/riddler/journey.ex` at `ec4af52` reads the
+screen's own list, which is every shown button while the list is flat; the
+code half walks the tree. `"back"` and the rest of `"moves"` are unchanged,
+and a client still reads what it may submit from `"moves"` and never derives
+it from the elements.
+
+**A version 1 document cannot spell a container, so it presents a flat
+list.** ADR-0002's amendment of this date makes `group` and `row` types of
+version 2 only: in a document read as version 1 they are
+`document.unknown_type`. So the answer `present/3` gives for a version 1
+document is the answer it gave at `ec4af52`, its elements a flat list. A
+version 2 document that carries no group and no row presents a flat list
+too, byte for byte as at `ec4af52`. Only a document that writes a group or a
+row presents a tree.
+
+**The submit and the findings are unchanged.** A submit is `"screen"`,
+`"outcome"` and `"responses"`, a response keyed by its question's key
+wherever the question sits; nothing in a submit names a container or a
+position. A finding's wire form is unchanged; a finding about a container,
+or about an element inside one, names it by `"element_key"` as any finding
+does.
+
+**The schema enumerates the two types in the release that presents them.**
+The amendment above of 2026-11-18 decides that the presented answer's
+schema lists the element types a presented screen can carry, and that a
+type the registry gains joins the enumeration in the release whose code
+presents it. `group` and `row` join it in the release that carries the code
+half, each held to its presented fields: `"key"` and `"elements"` required,
+`"elements"` a list of the schema's own elements; a group's `"title"` and
+`"style"` strings; a row's `"align"` and `"justify"` each one of its set's
+members. `"weight"` is typed a number above zero on any element of the
+schema, which says it is presented on a row's child alone. No schema forbids
+a key it does not name, as that amendment decides, so an answer that carries
+no container validates against an earlier release's schema as it does today.
+
+### Typespecs
+
+The record's `screen` typedoc, as the amendment above of 2026-11-24 headed
+"a presented screen's diagnostics may carry `undecidable_checks`" gives it,
+reads:
+
+```elixir
+@typedoc """
+"key", "title", "elements" (the resolved elements, string-keyed, a group or
+a row carrying its own shown "elements") and "diagnostics" =>
+%{"missing_variables" => [...], "undecidable_conditions" => [...]}, with
+"undecidable_checks" => [...] beside them where resolution reported a check
+it could not decide.
+"""
+@type screen :: %{required(String.t()) => term()}
+```
+
+Every other type in the record and its amendments is unchanged.
+
+### Worked examples
+
+Patron registration, the screen `"patron_name"` of ADR-0002's amendment of
+this date. With a root whose `"context"` is `{"first_name": "Ada", "age":
+34}`, `present(document, {:screen, "patron_name"}, root)` answers:
+
+```elixir
+#=> {:ok,
+#    %{
+#      "state" => "screen",
+#      "screen" => %{
+#        "key" => "patron_name",
+#        "title" => "Your name",
+#        "elements" => [
+#          %{"type" => "group", "key" => "name_card",
+#            "title" => "Name on your card, Ada", "style" => "card",
+#            "elements" => [
+#              %{"type" => "row", "key" => "name_row",
+#                "align" => "start", "justify" => "space_between",
+#                "elements" => [
+#                  %{"type" => "text_question", "key" => "given_name",
+#                    "label" => "Given name", "required" => true, "weight" => 1},
+#                  %{"type" => "text_question", "key" => "family_name",
+#                    "label" => "Family name", "required" => true, "weight" => 2}
+#                ]}
+#            ]},
+#          %{"type" => "text", "key" => "adult_notice",
+#            "text" => "Your card is ready the same day."},
+#          %{"type" => "button", "key" => "name_next", "label" => "Continue",
+#            "outcome" => "name_submitted"}
+#        ],
+#        "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
+#      },
+#      "moves" => %{"outcomes" => ["name_submitted"], "back" => false}
+#    }}
+```
+
+A visitor who fills both names submits `{"screen": "patron_name",
+"outcome": "name_submitted", "responses": {"given_name": "Ada",
+"family_name": "Lovelace"}}`, the same submit the two questions would take
+if they sat on the screen's own list. Were `name_next` written inside
+`name_card`, after `name_row`, `"outcomes"` would be the same, the button
+reached depth-first inside the group.
+
+### Why an amendment and not a note
+
+`docs/adr/README.md` states the test: an entry is an Amendment where "the rule
+stated above answers a call one way, and this entry answers the same call
+another". Decision 3 answers a presented screen with every container
+collapsed to its winner, a flat list; this entry answers a screen that
+writes a group or a row with a tree.
+
+### What is unchanged
+
+The status shapes and their refusals, the answer's `"state"`, `"reason"`,
+`"retry_after_ms"`, `"result"` and `"progress"`, `"back"`, the submit and
+`decode_submit/1`, `put_context/2`, the access and host behaviours, the
+scope, the diagnostics' lists, every other element's presented fields, a
+finding's wire form and `finding.schema.json` are unchanged.
+`Riddler.Journey` gains no function and no argument. Decision 6 stands as
+the note above of 2026-11-26 reads it. The vocabulary is the record's:
+`responses`, `context`, `outcome`, `writes`, `elements`, `element_key`, and
+a question owns its `answer_options`.
+
+### What this does not decide
+
+- What a client that does not know `group` or `row` is handed, how a client
+  says which element types it knows, and whether a container may be
+  replaced by its children for such a client; a later entry decides these.
+  Until it lands, the fallback the amendment above of 2026-11-18 states for
+  a type a client does not know holds for both.
+- How a client draws a group, a row or a weight.
+- The transport, identity for the anonymous visitor and streaming, as the
+  amendments above leave them.

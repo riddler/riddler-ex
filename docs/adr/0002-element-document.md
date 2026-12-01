@@ -6287,3 +6287,419 @@ types no key or code pattern and is unchanged.
 - Whether other patterns in the package that end at the same anchor (a
   button's response path, the `email` and `phone` formats of response
   validation) refuse a trailing newline; each is a later record's.
+
+---
+
+## Amendment, 2026-12-01: `group` and `row`, containers that survive resolution
+
+Status: proposed
+
+Recorded 2026-12-01, bead rd-pnvr. That the layout vocabulary is two
+container types, `group` and `row`, beside the `divider` already admitted,
+that a card is a style of `group` and not a type, and that there is no
+column, tabs, modal or grid type, was ruled by the operator, 2026-11-24.
+That `align`, `justify` and `weight` take the words the A2UI protocol uses,
+as closed sets a renderer may ignore, and that no spacing and no breakpoint
+enters a document, was ruled by the operator, 2026-11-24. The three admit
+constraints (no `row` in a `row`, three containers deep at most, `weight`
+only on a child of a row), the members of the two closed sets, and that a
+group's `style` is an open hint were settled 2026-11-30. The rest - what
+counts toward the depth, how each constraint reads through a `variant`,
+the finding each refusal raises, and what admission and resolution do with
+a container - is this entry's own, written 2026-12-01 at `proposed`.
+
+Every cite below of the package as it stands is read at `ec4af52`. The code
+half is a separate request; nothing below is citable from `lib/`, `priv/` or
+`corpus/` until it lands, so what it adds is described here, not cited.
+ADR-0005 carries the companion amendment of the same date, headed "a
+presented screen's elements are a tree", for what of this crosses the wire.
+
+### What the record now decides
+
+**The registry gains `group` and `row`, and only those.** At `ec4af52` the
+registry knows `boolean_question`, `button`, `choice_question`, `divider`,
+`heading`, `image`, `link`, `secret_question`, `text`, `text_question` and
+`variant` (the module attribute `@types` in
+`lib/riddler/screens/registry.ex`). The code half adds `group` and `row` to
+it and nothing else. A document naming `column`, `tabs`, `modal`, `grid`,
+`list`, `card` or any other type the registry does not know is refused
+`document.unknown_type`, as an unknown type is today (the private
+`node_findings/3` in `lib/riddler/screens/document.ex`).
+
+**A `group` is a titled, vertical run of elements.** It carries:
+
+| Field | Required | What it is |
+|---|---|---|
+| `elements` | yes | its children, a list of elements, in the order the visitor is shown them |
+| `title` | no | a template in the ADR-0003 subset, rendered as `text` and `label` are |
+| `style` | no | an open hint: a string, `plain` and `card` named, any other string passed through |
+
+A group's children are shown one after another, as a screen's are. Its
+`title` names what the children have in common; a renderer that draws a
+titled group draws the title with it. `style` is a hint in the sense of the
+amendment above headed "`image`, `divider` and `link`, the URL rule, the
+date and time formats, the hints and an accessible label": `card` asks for
+the group to be drawn as a card and `plain` for no frame, and a renderer may
+ignore either. A `style` that is there and is not a string is
+`document.invalid_style`, as on every element whose type names one. Absent,
+the renderer chooses.
+
+**A `row` is its elements side by side, where there is room.** It carries:
+
+| Field | Required | Members | Absent |
+|---|---|---|---|
+| `elements` | yes | its children, a list of elements, in the order the visitor is shown them | - |
+| `align` | no | `start`, `center`, `end`, `stretch` | the renderer's |
+| `justify` | no | `start`, `center`, `end`, `space_between` | the renderer's |
+
+`align` places the children across the row and `justify` along it. Both
+sets are closed and checked at admit: a value that is there and is not one
+of its set's members, a string or not, is `document.invalid_hint`, its
+`field` the hint's name. The members are written in snake case, so the
+protocol's `spaceBetween` is `space_between`; its `spaceAround`,
+`spaceEvenly` and a `stretch` for `justify` are not members. A renderer may
+ignore either hint. A row adds no meaning a visitor reads: where there is
+no room for its children side by side, a renderer stacks them in the order
+written.
+
+**`weight` is on a child of a row and nowhere else.** An element that is a
+row's child may carry `weight`, a number above zero, integer or not, which
+asks for that child's share of the row's length against its siblings'.
+A renderer may ignore it. A `weight` that is there and is not a number
+above zero is `document.invalid_hint`, its `field` `"weight"`. A `weight`
+on any element that is not a row's child is `document.weight_outside_row`,
+its `field` `"weight"` and its `element_key` the element carrying it, and
+is not also checked for its value. What counts as a row's child is said
+below, through a `variant`.
+
+**What a document does not carry.** No field for spacing, padding, a gap,
+a color, a breakpoint, a size or an order enters a group, a row or any
+element. Structure is the document's; appearance is the renderer's. Such a
+field on a group or a row is a field its type does not name, dropped at
+admit with no finding, as any such field is today (the moduledoc of
+`Riddler.Screens.Document` in `lib/riddler/screens/document.ex`: "A field
+this version does not know is not carried onto the admitted element"). The
+order the
+visitor is shown and reads elements in is the order the document writes
+them, in every layout.
+
+**Three admit constraints, each refused by name.** Each is a finding of
+`validate/1`, on the element that breaks it:
+
+| Constraint | Code | `field` | `element_key` |
+|---|---|---|---|
+| A `row` is not a row's child. | `document.row_in_row`, new | `"type"` | the inner row's |
+| A `group` or `row` sits inside at most two other groups and rows. | `document.container_too_deep`, new | `"type"` | the container too deep |
+| `weight` is on a row's child only. | `document.weight_outside_row`, new | `"weight"` | the element carrying it |
+
+The depth of a `group` or a `row` is the number of groups and rows it sits
+inside, plus one: a group or row on a screen's own list has depth 1. A
+`variant` counts for nothing, because it is replaced by one of its
+candidates and is never part of a presented screen. Depth 3 is admitted,
+so a screen holding a group holding a row holding a group is the deepest
+arrangement, and a container at depth 4 is `document.container_too_deep`.
+One finding is raised for the shallowest container past the cap on each
+path, and the containers inside it are not reported again.
+
+A row's child is an element on the row's own `elements` list that is not a
+`variant`, or a candidate of a `variant` that is itself a row's child by
+this rule, through any number of variants. That is the element a presented
+row holds in the variant's place once the variant has resolved. So a `row`
+that is the candidate of a variant on a row's list is `document.row_in_row`,
+and a `weight` on such a candidate is admitted. A `weight` on the `variant`
+itself is `document.weight_outside_row`: a variant is never presented, so
+its weight could reach nothing. A row inside a group inside a row is not a
+row's child, and is admitted as far as this constraint reads.
+
+**A `group` and a `row` follow every rule an element follows.** Each has a
+`type` and a `key` matching `[a-z][a-z0-9_]*`, and each may carry a
+`condition` and the `accessible_label` and `accessible_description` any
+element may carry. Every key in a document - a screen's, a container's, or
+an element's at any depth - is unique across the whole document, as the
+Decision's "Every node has a `key`" says: `document.duplicate_key` reads
+every element under a group or a row, as it reads every candidate under a
+variant today. A container whose `elements` is missing is
+`document.missing_field`, its `field` the key the document's version spells,
+as a variant's is. A container whose `elements` is an empty list is
+admitted, as a screen's empty list is, and resolves to nothing by the rule
+below.
+
+**Each version has one spelling, and a version 1 document has no group or
+row.** A version 2 document spells a group's and a row's children
+`elements`, as it spells a screen's and a variant's; the refusal of the
+other version's key, `document.other_version_spelling`, reaches a group and
+a row as it reaches a variant. `group` and `row` are types of version 2
+only. In a document read as version 1, which a document declaring no
+version is, an element whose `type` is `group` or `row` is
+`document.unknown_type`, its message naming the types version 1 knows, and
+what it carries is carried nowhere, as for any type the registry does not
+know. So a version 1 document cannot spell a container that survives
+resolution, every version 1 document admitted at `ec4af52` is admitted
+unchanged, and the upgrade task's two changes stay the whole of what it
+does.
+
+**A container's `condition` hides its whole subtree.** A group or a row
+whose condition is false is absent, with everything under it, silently. One
+whose condition cannot be decided is absent and reported in
+`undecidable_conditions` under its own key, as any element is (the `Riddler.Screens`
+moduledoc, "What resolution does to an element"), and no condition under it
+is evaluated or reported. A hidden container's templates, its `title` and
+everything under it, are never rendered and contribute no missing variable.
+A child's own condition hides that child, and only it.
+
+**A group or a row survives resolution; a variant still does not.** A
+shown group or row is in the resolved screen where the document wrote it,
+carrying `type`, `key`, the hints it was written with, its `title` rendered
+where it has one, and `elements`: its shown children, each resolved by
+every rule of this record, in order. It carries no `condition`. A
+`variant` resolves to its winner exactly as today, wherever it sits, so a
+variant on a row's list puts its winner on that row's list, and a variant
+whose candidate is a group puts that whole group in its place when the
+candidate wins. A resolved screen is therefore a tree whose only interior
+elements are groups and rows. The Decision's "A resolved screen is the same
+shape as the screen it came from" holds, with its "Variants are collapsed to
+their winner" said of variants alone.
+
+**A container left with no shown child is absent.** After its children
+are resolved, a group or a row none of which is shown - each hidden, each a
+variant no candidate won, each a container itself absent, or none written -
+is absent from the resolved screen, as a variant no candidate won is. That
+is not reported: no condition went undecided by it. Its `title` is not
+rendered and contributes no missing variable. A container is never
+presented empty.
+
+**The responses, the buttons and validation read the tree.** A question
+inside a group or a row is the same question: its response is
+`responses.<key>`, a condition and a template read it by that path, and
+moving a question into or out of a container changes no response, no
+condition and no template. `Riddler.Screens.validate_screen/3,4` validates
+every question shown anywhere in the resolved tree, and a pressed button's
+`validates` is read wherever the button sits. `document.duplicate_outcome`
+compares the buttons a screen can show together, and a group's or a row's
+children are shown together: two buttons under one group or one row, or
+under any two containers on a screen, are compared, and only two buttons in
+different arms of one `variant` are exempt, as today (the moduledoc of
+`Riddler.Screens.Document` at `ec4af52`, its `document.duplicate_outcome`
+bullet).
+
+### Typespecs
+
+A contract for the code half, as the record's own typespecs are. The
+`element` type of the amendment above of 2026-11-24 headed "the children of
+a screen are `elements`, as `schema_version` 2" stands; these are the two
+types' shapes within it.
+
+```elixir
+@type group :: %{
+        :type => String.t(),
+        :key => String.t(),
+        :elements => [element()],
+        optional(:condition) => String.t(),
+        optional(:title) => String.t(),
+        optional(:style) => String.t(),
+        optional(atom()) => term()
+      }
+
+@type row :: %{
+        :type => String.t(),
+        :key => String.t(),
+        :elements => [element()],
+        optional(:condition) => String.t(),
+        optional(:align) => String.t(),
+        optional(:justify) => String.t(),
+        optional(atom()) => term()
+      }
+
+# On an element that is a row's child, by the rule above.
+@type weight :: number()
+```
+
+### Worked examples
+
+These are from patron registration, a visitor becoming a library patron,
+the example world the repository names for new teaching text.
+
+A version 2 screen with a titled card group holding a row of two questions,
+and a variant whose candidates are a group and a text:
+
+```json
+{
+  "schema_version": 2,
+  "id": "patron_registration",
+  "screens": [
+    {
+      "key": "patron_name",
+      "title": "Your name",
+      "elements": [
+        {
+          "type": "group",
+          "key": "name_card",
+          "title": "Name on your card, {{ context.first_name }}",
+          "style": "card",
+          "elements": [
+            {
+              "type": "row",
+              "key": "name_row",
+              "align": "start",
+              "justify": "space_between",
+              "elements": [
+                {
+                  "type": "text_question",
+                  "key": "given_name",
+                  "label": "Given name",
+                  "required": true,
+                  "weight": 1
+                },
+                {
+                  "type": "text_question",
+                  "key": "family_name",
+                  "label": "Family name",
+                  "required": true,
+                  "weight": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "variant",
+          "key": "guardian_notice",
+          "elements": [
+            {
+              "type": "group",
+              "key": "guardian_group",
+              "condition": "context.age < 13",
+              "title": "A parent or guardian",
+              "elements": [
+                {
+                  "type": "text_question",
+                  "key": "guardian_name",
+                  "label": "Their name",
+                  "required": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "adult_notice",
+              "text": "Your card is ready the same day."
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "key": "name_next",
+          "label": "Continue",
+          "outcome": "name_submitted"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Resolved with `resolve_screen(document, "patron_name", root)`, where the
+root's `"context"` is `{"first_name": "Ada", "age": 34}`, it answers this
+screen, in its data form:
+
+```json
+{
+  "key": "patron_name",
+  "title": "Your name",
+  "elements": [
+    {
+      "type": "group",
+      "key": "name_card",
+      "title": "Name on your card, Ada",
+      "style": "card",
+      "elements": [
+        {
+          "type": "row",
+          "key": "name_row",
+          "align": "start",
+          "justify": "space_between",
+          "elements": [
+            {"type": "text_question", "key": "given_name", "label": "Given name", "required": true, "weight": 1},
+            {"type": "text_question", "key": "family_name", "label": "Family name", "required": true, "weight": 2}
+          ]
+        }
+      ]
+    },
+    {"type": "text", "key": "adult_notice", "text": "Your card is ready the same day."},
+    {"type": "button", "key": "name_next", "label": "Continue", "outcome": "name_submitted"}
+  ]
+}
+```
+
+The group and the row are where the document wrote them; the variant is
+replaced by its winner, the guardian group's condition being false. With
+`"age": 9` the guardian group wins and sits in the variant's place, titled
+and holding its one question. With a root carrying no `"age"`, the guardian
+group's condition is undecidable: it is hidden and reported under
+`guardian_group` in `undecidable_conditions`, and the text wins.
+
+Things an author might write, and what `validate/1` says of each:
+
+- `name_row` with a second `row` among its `elements`:
+  `document.row_in_row`, its `field` `"type"` and its `element_key` the
+  inner row's.
+- `name_row` with a `variant` among its `elements` whose candidate is a
+  `row`: `document.row_in_row` on that candidate.
+- `given_name` replaced by a `group` holding a `row`: the group is at
+  depth 3 and admitted, and the row inside it is at depth 4,
+  `document.container_too_deep`, its `element_key` that row's. It is not a
+  row's child, so it is not also `document.row_in_row`.
+- `weight` on `adult_notice`, which is a variant's candidate on the screen's
+  list and not a row's child: `document.weight_outside_row`, its `field`
+  `"weight"`.
+- `weight` on the `guardian_notice` variant, were it on `name_row`'s list:
+  `document.weight_outside_row`; on a candidate of that variant, admitted.
+- `"weight": 0` or `"weight": "1"` on `given_name`: `document.invalid_hint`,
+  its `field` `"weight"`.
+- `"justify": "space_around"` or `"align": "middle"` on `name_row`:
+  `document.invalid_hint`, its `field` the hint's name.
+- `"style": 2` on `name_card`: `document.invalid_style`. `"style":
+  "outlined"` is admitted and passed through.
+- `"gap": 8` or `"breakpoint": "small"` on `name_row`: nothing; the field
+  is dropped at admit.
+- `"type": "column"`: `document.unknown_type`.
+- `name_card` with no `elements`: `document.missing_field`, its `field`
+  `"elements"`.
+- The same screen in a version 1 document, its children spelled `nodes`:
+  `document.unknown_type` on `name_card` and on `guardian_group`, and
+  nothing under either is read.
+- A second button under `name_card` raising `name_submitted`:
+  `document.duplicate_outcome` on whichever of the two buttons comes second
+  in document order.
+
+### Why an amendment and not a note
+
+`docs/adr/README.md` states the test: an entry is an Amendment where "the rule
+stated above answers a call one way, and this entry answers the same call
+another". The Decision answers a `group` or a `row` with
+`document.unknown_type`, and collapses every container to its winner; this
+entry admits both types and keeps them in the resolved screen. It also adds
+refusals, the mark the README names as sufficient.
+
+### What is unchanged
+
+A document that carries no `group` and no `row` is admitted, validated and
+resolved as at `ec4af52`, finding for finding, and its resolved screen is a
+flat list as before. A `variant`, its candidates, its first-match rule and
+its two refusals are unchanged. Every other element type, field, finding
+code and refusal stands; `document.invalid_hint`,
+`document.invalid_style`, `document.missing_field`,
+`document.unknown_type`, `document.duplicate_key` and
+`document.duplicate_outcome` keep their codes and read more elements. The
+runtime dependencies stay `predicator` and `solid`. The vocabulary is the
+record's: `responses`, `context`, `outcome`, `writes`, `elements`,
+`element_key`, and a question owns its `answer_options`.
+
+### What this does not decide
+
+- What a client that does not know `group` or `row` is handed, and how a
+  client says which types it knows; a later entry decides that.
+- A third container type, a third member of `align` or `justify`, or a
+  `style` value this package checks.
+- How a renderer draws a group, a row or a weight, where it stacks a row,
+  and the spacing between elements, all of which stay the renderer's.
