@@ -6369,12 +6369,14 @@ A renderer may ignore it. A `weight` that is there and is not a number
 above zero is `document.invalid_hint`, its `field` `"weight"`. A `weight`
 on any element that is not a row's child is `document.weight_outside_row`,
 its `field` `"weight"` and its `element_key` the element carrying it, and
-is not also checked for its value. What counts as a row's child is said
-below, through a `variant`.
+is not also checked for its value. That holds in a version 2 document. In
+a document read as version 1, which cannot carry a row, `weight` is a field
+that version does not know, dropped at admit with no finding as it is
+today, so no version 1 document gains a finding for it. What counts as a
+row's child is said below, through a `variant`.
 
-**What a document does not carry.** No field for spacing, padding, a gap,
-a color, a breakpoint, a size or an order enters a group, a row or any
-element. Structure is the document's; appearance is the renderer's. Such a
+**What a document does not carry.** No field for spacing, padding, a
+color, a breakpoint or an order enters a group, a row or any element. Structure is the document's; appearance is the renderer's. Such a
 field on a group or a row is a field its type does not name, dropped at
 admit with no finding, as any such field is today (the moduledoc of
 `Riddler.Screens.Document` in `lib/riddler/screens/document.ex`: "A field
@@ -6685,7 +6687,11 @@ refusals, the mark the README names as sufficient.
 
 A document that carries no `group` and no `row` is admitted, validated and
 resolved as at `ec4af52`, finding for finding, and its resolved screen is a
-flat list as before. A `variant`, its candidates, its first-match rule and
+flat list as before, with one exception: a version 2 document that carries
+`weight` on an element that is not a row's child, which `validate/1`
+admitted at `ec4af52` with the field dropped, is now refused
+`document.weight_outside_row`. A version 1 document answers as before,
+`weight` or not. A `variant`, its candidates, its first-match rule and
 its two refusals are unchanged. Every other element type, field, finding
 code and refusal stands; `document.invalid_hint`,
 `document.invalid_style`, `document.missing_field`,

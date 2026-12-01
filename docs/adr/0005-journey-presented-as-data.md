@@ -2760,9 +2760,13 @@ it from the elements.
 list.** ADR-0002's amendment of this date makes `group` and `row` types of
 version 2 only: in a document read as version 1 they are
 `document.unknown_type`. So the answer `present/3` gives for a version 1
-document is the answer it gave at `ec4af52`, its elements a flat list. A
-version 2 document that carries no group and no row presents a flat list
-too, byte for byte as at `ec4af52`. Only a document that writes a group or a
+document is the answer it gave at `ec4af52`, byte for byte, its elements a
+flat list, `weight` or not: in version 1 `weight` is a field that version
+does not know, dropped at admit as it is today. A version 2 document that
+carries no group, no row and no `weight` presents a flat list too, byte for
+byte as at `ec4af52`; one that carries `weight` on an element that is not a
+row's child is refused `document.weight_outside_row` by ADR-0002's
+amendment of this date. Only a document that writes a group or a
 row presents a tree.
 
 **The submit and the findings are unchanged.** A submit is `"screen"`,
