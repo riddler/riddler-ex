@@ -272,6 +272,21 @@ defmodule Riddler.Screens.UpgradeTest do
       assert [%{code: "document.other_version_spelling", element_key: "plan_card"}] =
                findings(upgraded)
     end
+
+    # Sabotage: made `missing_findings/3` skip a row; the upgraded row raised
+    # nothing and this test went red.
+    test "carrying no nodes, is upgraded unchanged in it, and is missing its elements" do
+      row = %{"type" => "row", "key" => "plan_row"}
+      document = update_in(version_one(), ["screens", Access.at(0), "nodes"], &(&1 ++ [row]))
+
+      {:ok, upgraded} = Screens.upgrade(document)
+
+      assert List.last(hd(upgraded["screens"])["elements"]) == row
+      assert [%{code: "document.unknown_type", element_key: "plan_row"}] = findings(document)
+
+      assert [%{code: "document.missing_field", element_key: "plan_row", field: "elements"}] =
+               findings(upgraded)
+    end
   end
 
   describe "a version 1 document carrying a weight" do
