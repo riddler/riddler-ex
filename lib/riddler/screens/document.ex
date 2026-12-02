@@ -687,7 +687,9 @@ defmodule Riddler.Screens.Document do
   # The module implementing `type` in a document read at `version`, and the
   # fields an element of it carries: the registry's type, or else a kind of a
   # set the call was passed, at either version. A kind is a leaf, so a field
-  # its module names `elements` is not one of its fields.
+  # its module names `elements` is not one of its fields; and it asks the
+  # visitor nothing, so neither is a `required` or a `format` it names, the
+  # two fields response validation reads a response by.
   defp fetch_type(type, version, kinds) do
     case Registry.fetch(type, version) do
       {:ok, module} ->
@@ -701,8 +703,13 @@ defmodule Riddler.Screens.Document do
     end
   end
 
+  @not_a_kinds_fields [:elements, :required, :format]
+
   defp leaf_fields(%{required: required, optional: optional}),
-    do: %{required: required -- [:elements], optional: optional -- [:elements]}
+    do: %{
+      required: required -- @not_a_kinds_fields,
+      optional: optional -- @not_a_kinds_fields
+    }
 
   defp admit_typed(raw, common, fields, other, spelling) do
     %{required: required, optional: optional} = fields

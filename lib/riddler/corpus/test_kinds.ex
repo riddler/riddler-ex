@@ -8,7 +8,9 @@
 # `branch_picker`: an element carrying a `label`, which it requires, and a
 # `region`, which it may carry. Its own check raises `document.invalid_hint`,
 # its `field` `"region"`, for a `region` that is not a string, and nothing
-# else.
+# else. Its module names `required` and `format` among its fields too, which
+# a kind never carries: a case can state that response validation reads
+# nothing for it.
 
 defmodule Riddler.Corpus.TestKinds.Library do
   @moduledoc false
@@ -42,7 +44,7 @@ defmodule Riddler.Corpus.TestKinds.BranchPicker do
   alias Riddler.Finding
 
   @impl true
-  def fields, do: %{required: [:label], optional: [:region]}
+  def fields, do: %{required: [:label], optional: [:region, :required, :format]}
 
   @impl true
   def validate(%{region: region} = element) when not is_binary(region) do

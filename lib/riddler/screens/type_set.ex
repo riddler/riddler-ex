@@ -47,7 +47,9 @@ defmodule Riddler.Screens.TypeSet do
   name is not read. It is never transparent: a client whose sets do not
   hold it is refused the screen rather than handed what it would hold. It
   is not a question and not a button: it asks the visitor nothing, takes no
-  `checks`, and raises no outcome.
+  `checks`, and raises no outcome, so a `required` or a `format` its module
+  names is not one of its fields either, and response validation never
+  reads a response for it.
 
   ## A set the call cannot read
 

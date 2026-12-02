@@ -112,7 +112,8 @@ defmodule Riddler.Corpus do
   end
 
   # A case may name the fixed test type sets, under `"sets"`, that the
-  # document is admitted, validated and resolved with, as `test_sets/1`
+  # document is admitted, validated and resolved with (and, in a response
+  # validation case, admitted with), as `test_sets/1`
   # gives them; a case naming none passes no set.
   defp run("screens.admit", input) do
     opts = [sets: test_sets(input["sets"])]
@@ -142,7 +143,7 @@ defmodule Riddler.Corpus do
 
   defp run("screens.validate_screen", input) do
     input["document"]
-    |> admitted()
+    |> admitted(sets: test_sets(input["sets"]))
     |> validate_screen(input)
     |> encode_validation()
   end
