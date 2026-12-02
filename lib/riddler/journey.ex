@@ -37,7 +37,8 @@ defmodule Riddler.Journey do
 
   `present/3` answers a string-keyed map whose `"state"` is `"screen"`,
   `"waiting"` or `"done"`, with `"screen"` and `"moves"` beside it exactly
-  when the state is a screen, `"progress"` beside a screen state exactly when
+  when the state is a screen, `"hash"` beside a screen state exactly when
+  the client named a set, `"progress"` beside a screen state exactly when
   the host supplied it, `"reason"` and `"retry_after_ms"` beside a waiting state
   exactly when the host supplied them, and `"result"` beside a done state
   exactly when the host supplied one. String keys throughout, so the answer
@@ -163,7 +164,8 @@ defmodule Riddler.Journey do
 
   @typedoc """
   `"state"` => `"screen"` | `"waiting"` | `"done"`; only when `"state"` is
-  `"screen"`, `"screen"` => `t:screen/0` and `"moves"` => `t:moves/0`, and,
+  `"screen"`, `"screen"` => `t:screen/0` and `"moves"` => `t:moves/0`;
+  only where the client named a set, `"hash"` => `t:String.t/0`; and,
   only where the host supplied it, `"progress"` => `%{"step" =>
   t:pos_integer/0, "of" => t:pos_integer/0}`; only on a waiting answer, and
   each only where the host supplied it, `"reason"`
@@ -239,6 +241,28 @@ defmodule Riddler.Journey do
   no `"progress"` key. This module counts no steps: how far through a Path a
   visitor is, is the host's engine's to know, and a client draws progress
   only when the answer carries it.
+
+  ## The hash
+
+  A screen answer to a client that names a set - `opts` carrying a
+  `"supports"` that is a non-empty list - carries `"hash"`, a string of 64 lowercase
+  hexadecimal digits: the SHA-256 digest of the canonical byte form of the
+  answer as fitted (below), with its own `"hash"` left out. The canonical
+  form is the one every file under the package's `corpus/` is held to: keys
+  sorted, two spaces of indent, one trailing newline. The hash covers
+  everything else the answer carries - `"state"`, `"screen"` with its
+  elements and diagnostics, `"moves"` and `"progress"` - so a client that
+  holds a screen can tell from the hash alone whether a later answer hands it
+  the same one. It is taken after fitting, so clients naming different sets
+  may be handed different hashes for one step. Nothing outside the answer is
+  read for it: presenting the same document, status and root again answers
+  the same hash. A waiting or done answer, the `unsupported_elements`
+  refusal included, carries none.
+
+  A screen answer to a client that names no set - `{:screen, key}`, or
+  `opts` with no `"supports"` or an empty one - carries no `"hash"` key at
+  all, so a document of riddler 0.9.0's vocabulary is presented to it
+  exactly as riddler 0.9.0 presented it.
 
   ## The sets a client supports
 
@@ -415,7 +439,7 @@ defmodule Riddler.Journey do
   @spec present(Document.t(), term(), root()) ::
           {:ok, answer()} | {:error, :no_such_screen} | {:error, :unknown_status}
   def present(%Document{} = document, {:screen, key}, root) when is_map(root),
-    do: present_screen(document, key, false, nil, @no_set_named, TypeSet.read!([]), root)
+    do: present_screen(document, key, false, nil, [], TypeSet.read!([]), root)
 
   def present(%Document{} = document, {:screen, key, opts}, root) when is_map(root) do
     with {:ok, back} <- back(opts),
@@ -459,7 +483,10 @@ defmodule Riddler.Journey do
 
   A waiting or done answer, and anything else that is not a screen answer, is
   answered as it is, and so is a screen answer every type of which is
-  supported, so fitting an answer twice answers what fitting it once does.
+  supported, but for its `"hash"`: a screen answer `fit/2` keeps carries the
+  hash `present/3` describes, taken over what it keeps, where `opts` names a
+  set, and no `"hash"` where it names none, whatever hash, if any, it was
+  handed with. So fitting an answer twice answers what fitting it once does.
   An `opts` that is not a map (a struct included), or whose `"supports"` is
   not a list of strings, is `{:error, :unknown_status}`, the refusal
   `present/3` gives for it. No document is read.
@@ -490,8 +517,11 @@ defmodule Riddler.Journey do
         %{"type" => "heading", "key" => "name_card", "level" => 2, "text" => "Name on your card"},
         %{"type" => "text_question", "key" => "given_name", "label" => "Given name"}
       ]
-      iex> Riddler.Journey.fit(answer, %{"supports" => ["riddler.screens/2"]}) == {:ok, answer}
+      iex> {:ok, tree} = Riddler.Journey.fit(answer, %{"supports" => ["riddler.screens/2"]})
+      iex> Map.delete(tree, "hash") == answer
       true
+      iex> Map.has_key?(fitted, "hash")
+      false
       iex> Riddler.Journey.fit(fitted, %{}) == {:ok, fitted}
       true
       iex> Riddler.Journey.fit(answer, %{"supports" => ["library.kinds/1"]})
@@ -502,8 +532,11 @@ defmodule Riddler.Journey do
   @spec fit(answer(), map()) :: {:ok, answer()} | {:error, :unknown_status}
   def fit(answer, opts) when is_map(opts) and not is_struct(opts) do
     case supports(opts) do
-      {:ok, supports} -> {:ok, fit_answer(answer, supported_types(supports, TypeSet.read!([])))}
-      :error -> {:error, :unknown_status}
+      {:ok, supports} ->
+        {:ok, fit_answer(answer, supported_types(supports, TypeSet.read!([])), supports != [])}
+
+      :error ->
+        {:error, :unknown_status}
     end
   end
 
@@ -713,7 +746,10 @@ defmodule Riddler.Journey do
           "moves" => %{"outcomes" => outcomes(screen), "back" => back}
         }
 
-        {:ok, answer |> put_progress(progress) |> fit_answer(supported_types(supports, sets))}
+        {:ok,
+         answer
+         |> put_progress(progress)
+         |> fit_answer(supported_types(supports, sets), supports != [])}
 
       {:error, :no_such_screen} = no_such_screen ->
         no_such_screen
@@ -757,14 +793,15 @@ defmodule Riddler.Journey do
 
   # The screen options' supports, the names of the sets the client supports,
   # kept only where it is a proper list of strings. Absent, or an empty list,
-  # it names no set, which is naming the first core set. Anything else is
+  # it names no set, answered as `[]`: `supported_types/2` reads that as
+  # naming the first core set, and a screen answer then carries no hash.
+  # Anything else is
   # `:error`, which `present/3` and `fit/2` answer as a status outside the
   # shapes. The caller has already refused opts that are not a plain map.
   defp supports(opts) do
     case Map.fetch(opts, "supports") do
-      {:ok, []} -> {:ok, @no_set_named}
       {:ok, names} -> if strings?(names), do: {:ok, names}, else: :error
-      :error -> {:ok, @no_set_named}
+      :error -> {:ok, []}
     end
   end
 
@@ -786,7 +823,9 @@ defmodule Riddler.Journey do
 
   # The union of the types of every named set the package knows: its own,
   # and the host's sets the call was passed. A name it does not know holds
-  # no type.
+  # no type. Naming no set is naming the first core set.
+  defp supported_types([], sets), do: supported_types(@no_set_named, sets)
+
   defp supported_types(names, sets) do
     core = Enum.flat_map(names, &Map.get(@core_sets, &1, []))
     MapSet.new(core ++ TypeSet.named_types(sets, names))
@@ -797,20 +836,31 @@ defmodule Riddler.Journey do
   # and row is replaced by its children, with that flattened screen in
   # place, or the unsupported_elements refusal. Anything else is answered as
   # it is. Flattening keeps the order of every element it keeps, so the
-  # moves read from the tree are the moves of the flattened list.
+  # moves read from the tree are the moves of the flattened list. A kept
+  # screen answer carries its hash exactly when the client named a set.
   defp fit_answer(
          %{"state" => "screen", "screen" => %{"elements" => elements} = screen} = answer,
-         types
+         types,
+         named?
        )
        when is_list(elements) do
     fitted = flatten(elements, types, 1)
 
     if Enum.all?(fitted, &supported?(&1, types)),
-      do: Map.put(answer, "screen", Map.put(screen, "elements", fitted)),
+      do: answer |> Map.put("screen", Map.put(screen, "elements", fitted)) |> put_hash(named?),
       else: %{"state" => "waiting", "reason" => "unsupported_elements"}
   end
 
-  defp fit_answer(answer, _types), do: answer
+  defp fit_answer(answer, _types, _named?), do: answer
+
+  # A kept screen answer with its hash, for a client that named a set: the
+  # hash of everything else it carries. For a client that named none it
+  # carries no hash, so it is the answer riddler 0.9.0 gave. Either way a
+  # hash it was handed with is never read and never kept.
+  defp put_hash(answer, named?) do
+    answer = Map.delete(answer, "hash")
+    if named?, do: Map.put(answer, "hash", Encoding.hash(answer)), else: answer
+  end
 
   # Elements at `depth`, the number of groups and rows they sit inside plus
   # one, with every group and row whose type is not supported replaced by its

@@ -411,13 +411,34 @@ defmodule Riddler.CorpusTest do
       assert mismatches("corpus/journey/present.json") == []
     end
 
+    # The file itself, read without running a case: a screen case states a
+    # hash exactly when its client names a set, so a second runtime is held to
+    # the hash where it is owed and to its absence where it is not.
+    #
+    # Sabotage: removed the hash from one set-naming screen case; that case
+    # was listed and this test went red. And again with a hash put on a
+    # no-set screen case; that case was listed.
+    test "every screen case states a hash exactly when its client names a set" do
+      screen_cases =
+        for %{"expected" => %{"state" => "screen"} = expected} = one <-
+              cases("corpus/journey/present.json"),
+            do: {one["name"], named_set?(one), Map.has_key?(expected, "hash")}
+
+      assert Enum.any?(screen_cases, fn {_name, named, _hash} -> named end)
+      assert Enum.any?(screen_cases, fn {_name, named, _hash} -> not named end)
+      assert for({name, named, hash} <- screen_cases, named != hash, do: name) == []
+    end
+
     # Sabotage: read naming no set as naming riddler.screens/2 in
     # `Riddler.Journey`; the cases of a client naming no set were handed the
     # tree and the journey presentation corpus went red, while this family
     # stayed green, since no case of 0.9.0's vocabulary writes a container.
     # And again with naming no set read as naming no type at all; every
     # screen case of this family came back as the unsupported_elements
-    # refusal and this test went red.
+    # refusal and this test went red. And again with the hash put on every
+    # screen answer, a set named or not; every screen case of this family
+    # came back carrying a "hash" 0.9.0's answer did not and this test went
+    # red.
     test "every presentation case riddler 0.9.0 carried, its client naming no set, answers what 0.9.0 answered" do
       previous = cases(@previous_present)
 
@@ -627,6 +648,27 @@ defmodule Riddler.CorpusTest do
                ),
                "progress #{inspect(malformed)} validated"
       end
+    end
+
+    # Sabotage: dropped "pattern" from the hash definition in the schema; the
+    # uppercase hash validated and this test went red. And again with the
+    # hash dropped from the waiting state's forbidden keys; the waiting
+    # answer carrying a hash validated.
+    test "admits an optional hash on a screen state, 64 lowercase hexadecimal digits, and on no other state" do
+      schema = resolved_schema(@presented_schema)
+      hash = String.duplicate("0123456789abcdef", 4)
+
+      refute Map.has_key?(screen_answer(), "hash")
+      assert ExJsonSchema.Validator.valid?(schema, screen_answer())
+      assert ExJsonSchema.Validator.valid?(schema, Map.put(screen_answer(), "hash", hash))
+
+      for malformed <- [String.upcase(hash), String.slice(hash, 1..-1//1), hash <> "0", 64, nil] do
+        refute ExJsonSchema.Validator.valid?(schema, Map.put(screen_answer(), "hash", malformed)),
+               "hash #{inspect(malformed)} validated"
+      end
+
+      refute ExJsonSchema.Validator.valid?(schema, %{"state" => "waiting", "hash" => hash})
+      refute ExJsonSchema.Validator.valid?(schema, %{"state" => "done", "hash" => hash})
     end
 
     # Sabotage: dropped "outcome" from the button's required list in the
@@ -1061,6 +1103,9 @@ defmodule Riddler.CorpusTest do
   end
 
   defp with_elements(elements), do: put_in(screen_answer(), ["screen", "elements"], elements)
+
+  defp named_set?(%{"input" => %{"opts" => %{"supports" => [_ | _]}}}), do: true
+  defp named_set?(_case), do: false
 
   # -- running one case -------------------------------------------------------
 

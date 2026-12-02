@@ -439,6 +439,96 @@ defmodule Riddler.JourneyTest do
     end
   end
 
+  describe "present/3 and a screen's hash" do
+    # A client of the signup wizard that names the first core set.
+    @named %{"supports" => ["riddler.screens/1"]}
+
+    # Sabotage: took the hash over the answer with a "presented_at" of
+    # System.unique_integer/0 put on it; the second call's hash differed from
+    # the first and this test went red. And again with the hash taken over
+    # :erlang.term_to_binary/1 of the answer; it no longer matched the digest
+    # of the canonical form and this test went red. And again with the hash
+    # never put on, a set named or not; the answer to a client naming a set
+    # carried none and this test went red.
+    test "is the same on every call to a client naming a set, the SHA-256 of the answer's canonical form without it" do
+      document = Document.admit(@signup)
+
+      status =
+        signup_status(
+          Map.merge(@named, %{"back" => true, "progress" => %{"step" => 1, "of" => 3}})
+        )
+
+      root = %{"responses" => %{"business_name" => "Acme Card Services"}}
+
+      assert {:ok, %{"hash" => hash} = answer} = Journey.present(document, status, root)
+      assert hash =~ ~r/\A[0-9a-f]{64}\z/
+
+      for _call <- 1..3 do
+        assert Journey.present(document, status, root) == {:ok, answer}
+      end
+
+      canonical = answer |> Map.delete("hash") |> Riddler.Corpus.canonical()
+      assert hash == :sha256 |> :crypto.hash(canonical) |> Base.encode16(case: :lower)
+    end
+
+    # Sabotage: took the hash over the answer's "state" and "moves" alone; the
+    # answer whose shown question carried another value kept the same hash
+    # and this test went red. And again with "progress" left out of what the
+    # hash covers; the answers at step 1 and step 2 shared a hash.
+    test "differs when a shown element, the moves or the progress differ" do
+      document = Document.admit(@signup)
+
+      hash = fn opts, root ->
+        {:ok, answer} = Journey.present(document, signup_status(Map.merge(@named, opts)), root)
+        Map.fetch!(answer, "hash")
+      end
+
+      bare = hash.(%{}, %{})
+
+      assert hash.(%{}, %{"responses" => %{"business_name" => "Acme"}}) != bare
+      assert hash.(%{"back" => true}, %{}) != bare
+
+      assert hash.(%{"progress" => %{"step" => 1, "of" => 3}}, %{}) !=
+               hash.(%{"progress" => %{"step" => 2, "of" => 3}}, %{})
+    end
+
+    # Sabotage: put the hash on every screen answer, a set named or not; the
+    # answers to a client naming no set carried a "hash" and this test went
+    # red.
+    test "is not carried by a screen answer to a client naming no set, which is otherwise the same answer" do
+      document = Document.admit(@signup)
+      {:ok, named} = Journey.present(document, signup_status(@named), %{})
+
+      for status <- [
+            {:screen, "business_details"},
+            signup_status(%{}),
+            signup_status(%{"supports" => []}),
+            signup_status(%{"back" => false})
+          ] do
+        assert {:ok, answer} = Journey.present(document, status, %{})
+        refute Map.has_key?(answer, "hash"), inspect(status)
+        assert answer == Map.delete(named, "hash")
+      end
+    end
+
+    # Sabotage: put the hash on the refusal fit answers for an unsupported
+    # element; the refusal carried a "hash" and this test went red.
+    test "is carried by no waiting or done answer, the unsupported elements refusal included" do
+      document = Document.admit(@signup)
+
+      for status <- [
+            :waiting,
+            {:waiting, %{"reason" => "card_number_pending"}},
+            :done,
+            {:done, %{"plan" => "team"}},
+            signup_status(%{"supports" => ["signup.kinds/1"]})
+          ] do
+        assert {:ok, answer} = Journey.present(document, status, %{})
+        refute Map.has_key?(answer, "hash"), inspect(status)
+      end
+    end
+  end
+
   describe "present/3 for waiting and done" do
     # Sabotage: made the waiting clause answer "done"; the state no longer
     # matched and this test went red.
@@ -716,7 +806,45 @@ defmodule Riddler.JourneyTest do
              }
 
       assert Journey.fit(fitted, %{}) == {:ok, fitted}
-      assert Journey.fit(fitted, %{"supports" => ["riddler.screens/2"]}) == {:ok, fitted}
+      # Named a set, the same answer gains its hash and nothing else.
+      assert {:ok, refitted} = Journey.fit(fitted, %{"supports" => ["riddler.screens/2"]})
+      assert Map.delete(refitted, "hash") == fitted
+    end
+
+    # Sabotage: kept a hash the answer was handed with rather than taking it
+    # again over what fitting keeps; the flattened screen carried the tree's
+    # hash and this test went red. And again with the hash put on before the
+    # elements were flattened; the flattened screen's hash was the tree's.
+    test "takes the hash over the fitted screen where a set is named, whatever hash it was handed with" do
+      first = %{"supports" => ["riddler.screens/1"]}
+      second = %{"supports" => ["riddler.screens/2"]}
+
+      assert {:ok, tree} = Journey.fit(@fit_answer, second)
+      assert {:ok, flat} = Journey.fit(@fit_answer, first)
+
+      assert flat["hash"] != tree["hash"]
+      assert Journey.fit(tree, first) == {:ok, flat}
+      assert Journey.fit(Map.put(@fit_answer, "hash", tree["hash"]), first) == {:ok, flat}
+      assert Journey.fit(Map.put(@fit_answer, "hash", "stale"), second) == {:ok, tree}
+
+      for fitted <- [tree, flat] do
+        assert fitted["hash"] ==
+                 :sha256
+                 |> :crypto.hash(fitted |> Map.delete("hash") |> Riddler.Corpus.canonical())
+                 |> Base.encode16(case: :lower)
+      end
+    end
+
+    # Sabotage: put the hash on every screen answer fit/2 keeps, a set named
+    # or not; the answer fitted for a client naming no set carried a "hash"
+    # and this test went red.
+    test "drops the hash where no set is named, so the answer is the one present/3 gives such a client" do
+      assert {:ok, tree} = Journey.fit(@fit_answer, %{"supports" => ["riddler.screens/2"]})
+      assert {:ok, flat} = Journey.fit(@fit_answer, %{"supports" => ["riddler.screens/1"]})
+
+      for opts <- [%{}, %{"supports" => []}] do
+        assert Journey.fit(tree, opts) == {:ok, Map.delete(flat, "hash")}
+      end
     end
 
     # Sabotage: dropped the struct guard from fit/2's opts; a struct was read

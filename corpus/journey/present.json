@@ -7317,6 +7317,7 @@
     },
     {
       "expected": {
+        "hash": "6334be395e942a2808fdba42b7c8c711499967b1b7e7637ad79ccf674d0a7d3f",
         "moves": {
           "back": false,
           "outcomes": [
@@ -7432,6 +7433,7 @@
     },
     {
       "expected": {
+        "hash": "156f6ba930a4816e75b7ec352ca7f9cd950eef9f6b8ffe7058d7c4a230860b31",
         "moves": {
           "back": false,
           "outcomes": [
@@ -7655,6 +7657,7 @@
     },
     {
       "expected": {
+        "hash": "cea7e694f513c78a3372b3c2bc94a81a6dc283d865b9b278fc2421cf74daa8b3",
         "moves": {
           "back": false,
           "outcomes": [
@@ -7867,6 +7870,7 @@
     },
     {
       "expected": {
+        "hash": "cea7e694f513c78a3372b3c2bc94a81a6dc283d865b9b278fc2421cf74daa8b3",
         "moves": {
           "back": false,
           "outcomes": [
@@ -7975,6 +7979,7 @@
     },
     {
       "expected": {
+        "hash": "634c6a4f3650265471e46d0e07cf7597820e1d3bc6ed234d778a2b21497ee6d9",
         "moves": {
           "back": false,
           "outcomes": [
@@ -8514,6 +8519,7 @@
     },
     {
       "expected": {
+        "hash": "243e41020395da36486e0b3e28e214d72028d0e618cdfd8bb4dfcc112cd64bda",
         "moves": {
           "back": false,
           "outcomes": []
@@ -8745,6 +8751,7 @@
     },
     {
       "expected": {
+        "hash": "ec574c2e7875f0c35d6265cc8cb8bfe5f8854c350b25bf76db0bf273e79f613d",
         "moves": {
           "back": false,
           "outcomes": [
@@ -8968,6 +8975,7 @@
     },
     {
       "expected": {
+        "hash": "115255434df5565886b827068e7344166b5e080eb2c262dcbd7e9b7fc921bbfe",
         "moves": {
           "back": false,
           "outcomes": [

@@ -419,34 +419,7 @@ defmodule Riddler.Corpus do
   only the layout is this function's.
   """
   @spec canonical(term()) :: String.t()
-  def canonical(value), do: IO.iodata_to_binary([layout(value, ""), "\n"])
-
-  defp layout(map, _indent) when map_size(map) == 0, do: "{}"
-
-  defp layout(map, indent) when is_map(map) do
-    inner = indent <> "  "
-
-    entries =
-      map
-      |> Map.keys()
-      |> Enum.sort()
-      |> Enum.map_intersperse(",\n", fn key ->
-        [inner, JSON.encode!(key), ": ", layout(Map.fetch!(map, key), inner)]
-      end)
-
-    ["{\n", entries, "\n", indent, "}"]
-  end
-
-  defp layout([], _indent), do: "[]"
-
-  defp layout(list, indent) when is_list(list) do
-    inner = indent <> "  "
-    entries = Enum.map_intersperse(list, ",\n", fn value -> [inner, layout(value, inner)] end)
-
-    ["[\n", entries, "\n", indent, "]"]
-  end
-
-  defp layout(value, _indent), do: JSON.encode!(value)
+  def canonical(value), do: Encoding.canonical(value)
 
   # -- what is emitted --------------------------------------------------------
 
