@@ -368,7 +368,10 @@ defmodule Riddler.Screens do
   over the *resolved* screen and nothing else: the screen is resolved against
   the root the host resolved with, so an element a condition hid is an element the
   visitor never saw and cannot be held to. A question the visitor was never
-  asked cannot fail.
+  asked cannot fail. A question inside a shown `group` or `row` is checked as
+  one on the screen's own list is, its response `responses.<key>` wherever it
+  sits, and the questions are read in document order, depth-first through
+  each container.
 
   The root is the one `resolve/2` and `resolve_screen/3` take, read for
   `"context"` and `"responses"` and nothing else, and the responses that are
@@ -499,8 +502,9 @@ defmodule Riddler.Screens do
   button's `validates`. It defaults to true, so a button that says nothing
   validates the screen it submits; a button that declares `false` answers
   `:ok` without running a check, which is what lets a Back button leave a
-  half-filled screen. A key that names no button on the resolved screen
-  validates too, because the default is what a button that is not there
+  half-filled screen. The button is looked up at every depth of the resolved
+  screen, inside a `group` or a `row` too. A key that names no button on the
+  resolved screen validates too, because the default is what a button that is not there
   carries.
 
       iex> screen = %{

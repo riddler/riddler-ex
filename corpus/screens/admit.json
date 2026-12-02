@@ -10690,6 +10690,103 @@
         }
       },
       "name": "A group or a row in a version 1 document is an unknown type, and a weight there is dropped"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.duplicate_outcome",
+            "element_key": "plan_next_again",
+            "field": "outcome"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "key": "plan_next",
+                      "label": "Continue",
+                      "outcome": "plan_submitted",
+                      "type": "button"
+                    },
+                    {
+                      "key": "plan_next_again",
+                      "label": "Continue",
+                      "outcome": "plan_submitted",
+                      "type": "button"
+                    }
+                  ],
+                  "key": "nav_card",
+                  "type": "group"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "Two buttons under one group raising the same outcome are refused as a duplicate outcome, on the later button"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "condition": "context.trial == true",
+                          "key": "plan_next_trial",
+                          "label": "Continue",
+                          "outcome": "plan_submitted",
+                          "type": "button"
+                        },
+                        {
+                          "elements": [
+                            {
+                              "key": "plan_next_paid",
+                              "label": "Continue",
+                              "outcome": "plan_submitted",
+                              "type": "button"
+                            }
+                          ],
+                          "key": "paid_card",
+                          "type": "group"
+                        }
+                      ],
+                      "key": "next_choice",
+                      "type": "variant"
+                    }
+                  ],
+                  "key": "nav_row",
+                  "type": "row"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        }
+      },
+      "name": "Buttons in two arms of one variant inside a row raising the same outcome are not compared"
     }
   ],
   "name": "Admission: what makes a value a screen document, and every reason a document is refused"

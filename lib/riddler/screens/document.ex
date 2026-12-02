@@ -257,10 +257,13 @@ defmodule Riddler.Screens.Document do
       together raise the same `outcome`, so a client handed that screen could
       not tell which of them the visitor pressed. Two buttons can be shown
       together unless they are candidates in different arms of one variant,
-      which resolves to one winner; a condition on a button does not keep it
-      from being compared, because which of two conditions holds is the
+      which resolves to one winner. A `group` or a `row` holds children a
+      screen shows together, so two buttons under one are compared, a group
+      that is a variant's candidate included. A condition on a button does
+      not keep it from being compared, because which of two conditions holds is the
       root's and not the document's. One finding for each button that
-      repeats an outcome a button before it on the screen raises, its `field`
+      repeats an outcome a button before it on the screen, one it is compared
+      with, raises, its `field`
       `"outcome"` and its `element_key` the repeating button's key; the message
       names the earlier button. Only outcomes that are strings are compared,
       so a button raising `document.invalid_outcome` is not compared, and
@@ -524,7 +527,7 @@ defmodule Riddler.Screens.Document do
   def key_pattern, do: Regex.source(@key_shape)
 
   # The keys of every secret question the document declares, on any screen and
-  # among any variant's candidates, whatever its condition. Only a key that is
+  # under any variant, group or row, whatever its condition. Only a key that is
   # a string names a response. Admission refuses a reference to one of these
   # responses, and resolution removes each of them from the root a condition
   # and a template read, so both read this one list. No part of the package's
@@ -538,8 +541,8 @@ defmodule Riddler.Screens.Document do
     |> Enum.uniq()
   end
 
-  # The secret questions one screen declares, in document order, a variant's
-  # candidates included and whatever their condition, each carrying a key
+  # The secret questions one screen declares, in document order, those under a
+  # variant, a group or a row included and whatever their condition, each carrying a key
   # that is a string. `secret_keys/1` reads every screen through it, and the
   # seal reads the one screen it was named. No part of the package's surface.
   @doc false
@@ -1001,40 +1004,83 @@ defmodule Riddler.Screens.Document do
 
   # -- each button a screen can show raises its own outcome -------------------
 
-  # A screen's own elements are all shown together, conditions aside, so the
-  # buttons under one of them are compared with the buttons under every other.
-  # The buttons under one element are never compared with each other: the only
-  # element that holds others is a variant, which resolves to one winner, so at
-  # most one button under it is ever shown. Walking the screen's elements in
-  # order, each button whose outcome a button under an earlier element already
-  # raised is one finding naming the first such button.
+  # A screen's own elements are all shown together, conditions aside, and so
+  # are a group's or a row's children, which survive resolution beside each
+  # other. A variant is the one element that is not: it resolves to one
+  # winner, so buttons in different arms of one variant are never shown
+  # together. Two buttons are therefore compared unless some variant holds
+  # them in different arms; buttons in one arm, a group that is a candidate
+  # among them, are compared. Walking the screen's buttons depth-first in
+  # document order, each button whose outcome an earlier button it is
+  # compared with already raised is one finding naming the first such button.
+  # On a screen holding no group and no row this compares exactly the buttons
+  # under different elements of the screen's own list, as before: two
+  # buttons under one such element sit in different arms of a variant.
   defp outcome_findings(screen) do
-    {findings, _seen} =
-      Enum.reduce(screen.elements, {[], %{}}, fn node, {findings, seen} ->
-        buttons = buttons_under(node)
+    {findings, _earlier} =
+      screen.elements
+      |> buttons_in([], [])
+      |> Enum.reduce({[], []}, fn {key, outcome, arms} = button, {findings, earlier} ->
+        first =
+          Enum.find(earlier, fn {_key, earlier_outcome, earlier_arms} ->
+            earlier_outcome == outcome and not different_arms?(earlier_arms, arms)
+          end)
 
-        repeats =
-          for {key, outcome} <- buttons, Map.has_key?(seen, outcome) do
-            duplicate_outcome(key, outcome, Map.fetch!(seen, outcome), screen.key)
+        findings =
+          case first do
+            nil ->
+              findings
+
+            {first_key, _outcome, _arms} ->
+              [duplicate_outcome(key, outcome, first_key, screen.key) | findings]
           end
 
-        seen =
-          Enum.reduce(buttons, seen, fn {key, outcome}, acc -> Map.put_new(acc, outcome, key) end)
-
-        {findings ++ repeats, seen}
+        {findings, earlier ++ [button]}
       end)
 
-    findings
+    Enum.reverse(findings)
   end
 
-  defp buttons_under(node) do
+  # Each button carrying a string outcome under these elements, depth-first
+  # in document order, with the arms it sits in: one `{variant, arm}` pair
+  # for each variant above it, the variant named by its place in the screen.
+  defp buttons_in(nodes, place, arms) do
+    nodes
+    |> Enum.with_index()
+    |> Enum.flat_map(fn {node, index} -> buttons_under(node, [index | place], arms) end)
+  end
+
+  defp buttons_under(node, place, arms) do
     own =
       case node do
-        %{type: "button", outcome: outcome} when is_binary(outcome) -> [{node[:key], outcome}]
-        _other -> []
+        %{type: "button", outcome: outcome} when is_binary(outcome) ->
+          [{node[:key], outcome, arms}]
+
+        _other ->
+          []
       end
 
-    own ++ Enum.flat_map(candidates(node), &buttons_under/1)
+    under =
+      if Registry.layout?(node[:type]) do
+        buttons_in(candidates(node), place, arms)
+      else
+        node
+        |> candidates()
+        |> Enum.with_index()
+        |> Enum.flat_map(fn {candidate, arm} ->
+          buttons_under(candidate, [arm | place], [{place, arm} | arms])
+        end)
+      end
+
+    own ++ under
+  end
+
+  defp different_arms?(arms, other_arms) do
+    Enum.any?(arms, fn {variant, arm} ->
+      Enum.any?(other_arms, fn {other_variant, other_arm} ->
+        variant == other_variant and arm != other_arm
+      end)
+    end)
   end
 
   defp duplicate_outcome(key, outcome, first_key, screen_key) do

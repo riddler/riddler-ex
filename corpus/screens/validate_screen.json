@@ -4763,6 +4763,115 @@
         "screen": "plan"
       },
       "name": "A numeric response above the maximum of a stepped question is out of range"
+    },
+    {
+      "expected": {
+        "findings": [
+          {
+            "code": "response.required",
+            "element_key": "work_email",
+            "field": "required"
+          }
+        ],
+        "ok": false
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "key": "work_email",
+                      "label": "Work email",
+                      "required": true,
+                      "type": "text_question"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "title": "Your plan",
+                  "type": "group"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "responses": {},
+        "screen": "plan"
+      },
+      "name": "A required question inside a group the visitor left unanswered is a finding"
+    },
+    {
+      "expected": {
+        "findings": [
+          {
+            "code": "check.too_many_seats",
+            "element_key": "seats",
+            "field": "checks"
+          }
+        ],
+        "ok": false
+      },
+      "input": {
+        "context": {
+          "plan": {
+            "max_seats": 5
+          }
+        },
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "checks": [
+                        {
+                          "code": "check.too_many_seats",
+                          "condition": "responses.seats::integer <= context.plan.max_seats",
+                          "message": "This plan takes fewer seats."
+                        }
+                      ],
+                      "format": "integer",
+                      "key": "seats",
+                      "label": "How many seats?",
+                      "type": "text_question"
+                    }
+                  ],
+                  "key": "plan_row",
+                  "type": "row"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "responses": {
+          "seats": "9"
+        },
+        "screen": "plan"
+      },
+      "name": "A check on a question inside a row is evaluated, and the one the root decides false is a finding"
     }
   ],
   "name": "Response validation: what a visitor's responses have to satisfy before a host accepts the screen"
