@@ -7416,6 +7416,11 @@
             }
           ]
         },
+        "opts": {
+          "supports": [
+            "riddler.screens/2"
+          ]
+        },
         "root": {
           "context": {},
           "responses": {}
@@ -7423,7 +7428,7 @@
         "screen": "plan",
         "status": "screen"
       },
-      "name": "A screen holding a group and a row presents them as a tree, its buttons in moves"
+      "name": "A screen holding a group and a row presents them as a tree to a client naming riddler.screens/2, its buttons in moves"
     },
     {
       "expected": {
@@ -7532,6 +7537,11 @@
             }
           ]
         },
+        "opts": {
+          "supports": [
+            "riddler.screens/2"
+          ]
+        },
         "root": {
           "context": {},
           "responses": {}
@@ -7539,7 +7549,1199 @@
         "screen": "plan",
         "status": "screen"
       },
-      "name": "A button inside a row and one inside a group in that row are in moves depth-first, before a button after the row"
+      "name": "A button inside a row and one inside a group in that row are in moves depth-first, before a button after the row, for a client naming riddler.screens/2"
+    },
+    {
+      "expected": {
+        "moves": {
+          "back": false,
+          "outcomes": [
+            "plan_submitted"
+          ]
+        },
+        "screen": {
+          "diagnostics": {
+            "missing_variables": [],
+            "undecidable_conditions": []
+          },
+          "elements": [
+            {
+              "key": "plan_card",
+              "level": 2,
+              "text": "Your plan",
+              "type": "heading"
+            },
+            {
+              "key": "work_email",
+              "label": "Work email",
+              "required": true,
+              "type": "text_question"
+            },
+            {
+              "key": "seats",
+              "label": "Seats",
+              "type": "text_question"
+            },
+            {
+              "key": "plan_next",
+              "label": "Continue",
+              "outcome": "plan_submitted",
+              "type": "button"
+            }
+          ],
+          "key": "plan",
+          "title": "Pick a plan"
+        },
+        "state": "screen"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "accessible_description": "The plan and the seats it covers",
+                  "accessible_label": "Plan details",
+                  "elements": [
+                    {
+                      "align": "start",
+                      "elements": [
+                        {
+                          "key": "work_email",
+                          "label": "Work email",
+                          "required": true,
+                          "type": "text_question",
+                          "weight": 2
+                        },
+                        {
+                          "key": "seats",
+                          "label": "Seats",
+                          "type": "text_question",
+                          "weight": 1
+                        }
+                      ],
+                      "justify": "space_between",
+                      "key": "plan_row",
+                      "type": "row"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "style": "card",
+                  "title": "Your plan",
+                  "type": "group"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A client naming no set is handed a screen holding a group and a row flattened: the titled group a level 2 heading under its key, then its children in order, without the group's style or accessible fields, the row's hints or the weights"
+    },
+    {
+      "expected": {
+        "moves": {
+          "back": false,
+          "outcomes": [
+            "plan_submitted"
+          ]
+        },
+        "screen": {
+          "diagnostics": {
+            "missing_variables": [],
+            "undecidable_conditions": []
+          },
+          "elements": [
+            {
+              "key": "plan_card",
+              "level": 2,
+              "text": "Your plan",
+              "type": "heading"
+            },
+            {
+              "key": "work_email",
+              "label": "Work email",
+              "required": true,
+              "type": "text_question"
+            },
+            {
+              "key": "seats",
+              "label": "Seats",
+              "type": "text_question"
+            },
+            {
+              "key": "plan_next",
+              "label": "Continue",
+              "outcome": "plan_submitted",
+              "type": "button"
+            }
+          ],
+          "key": "plan",
+          "title": "Pick a plan"
+        },
+        "state": "screen"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "accessible_description": "The plan and the seats it covers",
+                  "accessible_label": "Plan details",
+                  "elements": [
+                    {
+                      "align": "start",
+                      "elements": [
+                        {
+                          "key": "work_email",
+                          "label": "Work email",
+                          "required": true,
+                          "type": "text_question",
+                          "weight": 2
+                        },
+                        {
+                          "key": "seats",
+                          "label": "Seats",
+                          "type": "text_question",
+                          "weight": 1
+                        }
+                      ],
+                      "justify": "space_between",
+                      "key": "plan_row",
+                      "type": "row"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "style": "card",
+                  "title": "Your plan",
+                  "type": "group"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": [
+            "riddler.screens/1"
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A client naming riddler.screens/1 is handed the flattened screen a client naming no set is handed"
+    },
+    {
+      "expected": {
+        "moves": {
+          "back": false,
+          "outcomes": [
+            "plan_submitted"
+          ]
+        },
+        "screen": {
+          "diagnostics": {
+            "missing_variables": [],
+            "undecidable_conditions": []
+          },
+          "elements": [
+            {
+              "key": "plan_card",
+              "level": 2,
+              "text": "Your plan",
+              "type": "heading"
+            },
+            {
+              "key": "work_email",
+              "label": "Work email",
+              "required": true,
+              "type": "text_question"
+            },
+            {
+              "key": "seats",
+              "label": "Seats",
+              "type": "text_question"
+            },
+            {
+              "key": "plan_next",
+              "label": "Continue",
+              "outcome": "plan_submitted",
+              "type": "button"
+            }
+          ],
+          "key": "plan",
+          "title": "Pick a plan"
+        },
+        "state": "screen"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "accessible_description": "The plan and the seats it covers",
+                  "accessible_label": "Plan details",
+                  "elements": [
+                    {
+                      "align": "start",
+                      "elements": [
+                        {
+                          "key": "work_email",
+                          "label": "Work email",
+                          "required": true,
+                          "type": "text_question",
+                          "weight": 2
+                        },
+                        {
+                          "key": "seats",
+                          "label": "Seats",
+                          "type": "text_question",
+                          "weight": 1
+                        }
+                      ],
+                      "justify": "space_between",
+                      "key": "plan_row",
+                      "type": "row"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "style": "card",
+                  "title": "Your plan",
+                  "type": "group"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": []
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A client naming an empty list of sets names no set, and is handed the flattened screen"
+    },
+    {
+      "expected": {
+        "moves": {
+          "back": false,
+          "outcomes": [
+            "plan_submitted"
+          ]
+        },
+        "screen": {
+          "diagnostics": {
+            "missing_variables": [],
+            "undecidable_conditions": []
+          },
+          "elements": [
+            {
+              "key": "plan_card",
+              "level": 2,
+              "text": "Your plan",
+              "type": "heading"
+            },
+            {
+              "key": "work_email",
+              "label": "Work email",
+              "required": true,
+              "type": "text_question"
+            },
+            {
+              "key": "seats",
+              "label": "Seats",
+              "type": "text_question"
+            },
+            {
+              "key": "plan_next",
+              "label": "Continue",
+              "outcome": "plan_submitted",
+              "type": "button"
+            }
+          ],
+          "key": "plan",
+          "title": "Pick a plan"
+        },
+        "state": "screen"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "accessible_description": "The plan and the seats it covers",
+                  "accessible_label": "Plan details",
+                  "elements": [
+                    {
+                      "align": "start",
+                      "elements": [
+                        {
+                          "key": "work_email",
+                          "label": "Work email",
+                          "required": true,
+                          "type": "text_question",
+                          "weight": 2
+                        },
+                        {
+                          "key": "seats",
+                          "label": "Seats",
+                          "type": "text_question",
+                          "weight": 1
+                        }
+                      ],
+                      "justify": "space_between",
+                      "key": "plan_row",
+                      "type": "row"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "style": "card",
+                  "title": "Your plan",
+                  "type": "group"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": [
+            "riddler.screens/1",
+            "riddler.screens/9"
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A set name the package does not know adds nothing: riddler.screens/1 beside an unknown number is handed the flattened screen"
+    },
+    {
+      "expected": {
+        "moves": {
+          "back": false,
+          "outcomes": [
+            "plan_submitted"
+          ]
+        },
+        "screen": {
+          "diagnostics": {
+            "missing_variables": [],
+            "undecidable_conditions": []
+          },
+          "elements": [
+            {
+              "key": "plan_heading",
+              "level": 1,
+              "text": "Pick a plan",
+              "type": "heading"
+            },
+            {
+              "key": "plan_next",
+              "label": "Continue",
+              "outcome": "plan_submitted",
+              "type": "button"
+            }
+          ],
+          "key": "plan",
+          "title": "Pick a plan"
+        },
+        "state": "screen"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_heading",
+                  "level": 1,
+                  "text": "Pick a plan",
+                  "type": "heading"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": [
+            "riddler.screens/2"
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A client naming riddler.screens/2 is handed a screen holding no group and no row as a client naming no set is"
+    },
+    {
+      "expected": {
+        "moves": {
+          "back": false,
+          "outcomes": [
+            "plan_submitted"
+          ]
+        },
+        "screen": {
+          "diagnostics": {
+            "missing_variables": [],
+            "undecidable_conditions": []
+          },
+          "elements": [
+            {
+              "key": "account_card",
+              "level": 2,
+              "text": "Your account",
+              "type": "heading"
+            },
+            {
+              "key": "billing_card",
+              "level": 4,
+              "text": "Billing",
+              "type": "heading"
+            },
+            {
+              "key": "billing_note",
+              "text": "Billed monthly.",
+              "type": "text"
+            },
+            {
+              "key": "seats_note",
+              "text": "Seats are billed per user.",
+              "type": "text"
+            },
+            {
+              "key": "plan_next",
+              "label": "Continue",
+              "outcome": "plan_submitted",
+              "type": "button"
+            }
+          ],
+          "key": "plan",
+          "title": "Pick a plan"
+        },
+        "state": "screen"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "elements": [
+                        {
+                          "elements": [
+                            {
+                              "key": "billing_note",
+                              "text": "Billed monthly.",
+                              "type": "text"
+                            }
+                          ],
+                          "key": "billing_card",
+                          "title": "Billing",
+                          "type": "group",
+                          "weight": 1
+                        },
+                        {
+                          "key": "seats_note",
+                          "text": "Seats are billed per user.",
+                          "type": "text",
+                          "weight": 2
+                        }
+                      ],
+                      "key": "account_row",
+                      "type": "row"
+                    }
+                  ],
+                  "key": "account_card",
+                  "title": "Your account",
+                  "type": "group"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A titled group in a row in a titled group is flattened to a heading whose level is its depth plus one, after the outer group's heading of level 2"
+    },
+    {
+      "expected": {
+        "moves": {
+          "back": false,
+          "outcomes": [
+            "went_back",
+            "plan_submitted",
+            "help_asked"
+          ]
+        },
+        "screen": {
+          "diagnostics": {
+            "missing_variables": [],
+            "undecidable_conditions": []
+          },
+          "elements": [
+            {
+              "key": "work_email",
+              "label": "Work email",
+              "type": "text_question"
+            },
+            {
+              "key": "plan_back",
+              "label": "Back",
+              "outcome": "went_back",
+              "type": "button",
+              "validates": false
+            },
+            {
+              "key": "plan_next",
+              "label": "Continue",
+              "outcome": "plan_submitted",
+              "type": "button"
+            },
+            {
+              "key": "plan_help",
+              "label": "Help",
+              "outcome": "help_asked",
+              "type": "button"
+            }
+          ],
+          "key": "plan",
+          "title": "Pick a plan"
+        },
+        "state": "screen"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "work_email",
+                  "label": "Work email",
+                  "type": "text_question"
+                },
+                {
+                  "elements": [
+                    {
+                      "key": "plan_back",
+                      "label": "Back",
+                      "outcome": "went_back",
+                      "type": "button",
+                      "validates": false
+                    },
+                    {
+                      "elements": [
+                        {
+                          "key": "plan_next",
+                          "label": "Continue",
+                          "outcome": "plan_submitted",
+                          "type": "button"
+                        }
+                      ],
+                      "key": "nav_card",
+                      "type": "group"
+                    }
+                  ],
+                  "key": "nav_row",
+                  "type": "row"
+                },
+                {
+                  "key": "plan_help",
+                  "label": "Help",
+                  "outcome": "help_asked",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A client naming no set is handed the buttons of a row and of an untitled group in it flattened in document order, with the same moves"
+    },
+    {
+      "expected": {
+        "moves": {
+          "back": false,
+          "outcomes": [
+            "plan_submitted"
+          ]
+        },
+        "screen": {
+          "diagnostics": {
+            "missing_variables": [
+              {
+                "key": "plan_card",
+                "variable": "context.company"
+              }
+            ],
+            "undecidable_conditions": []
+          },
+          "elements": [
+            {
+              "key": "plan_card",
+              "level": 2,
+              "text": "Plan for ",
+              "type": "heading"
+            },
+            {
+              "key": "seats",
+              "label": "Seats",
+              "type": "text_question"
+            },
+            {
+              "key": "plan_next",
+              "label": "Continue",
+              "outcome": "plan_submitted",
+              "type": "button"
+            }
+          ],
+          "key": "plan",
+          "title": "Pick a plan"
+        },
+        "state": "screen"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "key": "seats",
+                      "label": "Seats",
+                      "type": "text_question"
+                    }
+                  ],
+                  "key": "plan_card",
+                  "title": "Plan for {{ context.company }}",
+                  "type": "group"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A flattened group's title is a heading of the title as rendered, and a variable the title reads that the context lacks stays in the diagnostics"
+    },
+    {
+      "expected": {
+        "reason": "unsupported_elements",
+        "state": "waiting"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_heading",
+                  "level": 1,
+                  "text": "Pick a plan",
+                  "type": "heading"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": [
+            "signup.kinds/1"
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A client naming only a host's set the call was not passed holds no type, so the screen is refused with a waiting answer whose reason is unsupported_elements and no retry"
+    },
+    {
+      "expected": {
+        "reason": "unsupported_elements",
+        "state": "waiting"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_heading",
+                  "level": 1,
+                  "text": "Pick a plan",
+                  "type": "heading"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "back": true,
+          "progress": {
+            "of": 3,
+            "step": 1
+          },
+          "supports": [
+            "riddler.screens/9"
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "The refusal carries no screen, no moves and no progress, whatever back and progress the opts carry"
+    },
+    {
+      "expected": {
+        "reason": "unsupported_elements",
+        "state": "waiting"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_carousel",
+                  "label": "Plans",
+                  "type": "carousel"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "An element of a type no set holds is never replaced by anything: a client naming no set is refused the screen that shows it"
+    },
+    {
+      "expected": {
+        "reason": "unsupported_elements",
+        "state": "waiting"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_carousel",
+                  "label": "Plans",
+                  "type": "carousel"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": [
+            "riddler.screens/2"
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "An element of a type no set holds is refused to a client naming riddler.screens/2 too"
+    },
+    {
+      "expected": {
+        "moves": {
+          "back": false,
+          "outcomes": []
+        },
+        "screen": {
+          "diagnostics": {
+            "missing_variables": [],
+            "undecidable_conditions": []
+          },
+          "elements": [],
+          "key": "plan",
+          "title": "Pick a plan"
+        },
+        "state": "screen"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "condition": "context.trial == true",
+                  "key": "trial_note",
+                  "text": "Your trial ends soon.",
+                  "type": "text"
+                },
+                {
+                  "condition": "context.trial == true",
+                  "elements": [
+                    {
+                      "key": "trial_inner",
+                      "text": "Upgrade any time.",
+                      "type": "text"
+                    }
+                  ],
+                  "key": "trial_card",
+                  "type": "group"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": [
+            "signup.kinds/1"
+          ]
+        },
+        "root": {
+          "context": {
+            "trial": false
+          },
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "An element a condition hid is never weighed: a client whose sets hold no type is handed a screen that shows nothing"
+    },
+    {
+      "expected": {
+        "error": "unknown_status"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_heading",
+                  "level": 1,
+                  "text": "Pick a plan",
+                  "type": "heading"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": "riddler.screens/2"
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A screen status whose opts carry supports that is not a list is an error"
+    },
+    {
+      "expected": {
+        "error": "unknown_status"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_heading",
+                  "level": 1,
+                  "text": "Pick a plan",
+                  "type": "heading"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": [
+            "riddler.screens/2",
+            2
+          ]
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A screen status whose opts carry supports holding a name that is not a string is an error"
+    },
+    {
+      "expected": {
+        "error": "unknown_status"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_heading",
+                  "level": 1,
+                  "text": "Pick a plan",
+                  "type": "heading"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": null
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan",
+        "status": "screen"
+      },
+      "name": "A screen status whose opts carry supports of null is an error"
+    },
+    {
+      "expected": {
+        "error": "unknown_status"
+      },
+      "input": {
+        "document": {
+          "id": "edoc_signup_screens",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "plan_heading",
+                  "level": 1,
+                  "text": "Pick a plan",
+                  "type": "heading"
+                },
+                {
+                  "key": "plan_next",
+                  "label": "Continue",
+                  "outcome": "plan_submitted",
+                  "type": "button"
+                }
+              ],
+              "key": "plan",
+              "title": "Pick a plan"
+            }
+          ]
+        },
+        "opts": {
+          "supports": "riddler.screens/2"
+        },
+        "root": {
+          "context": {},
+          "responses": {}
+        },
+        "screen": "plan_review",
+        "status": "screen"
+      },
+      "name": "A screen status whose supports is malformed, naming a key the document does not declare, is an unknown status, not a missing screen"
     }
   ],
   "name": "A Journey's step as data: the status a host passes, and the screen, waiting or done it is presented as"

@@ -647,6 +647,120 @@ defmodule Riddler.JourneyTest do
     end
   end
 
+  describe "fit/2" do
+    # Signup wizard: a plan screen whose card holds a row of two questions.
+    @fit_answer %{
+      "state" => "screen",
+      "screen" => %{
+        "key" => "plan",
+        "title" => "Pick a plan",
+        "elements" => [
+          %{
+            "type" => "group",
+            "key" => "plan_card",
+            "title" => "Your plan",
+            "style" => "card",
+            "elements" => [
+              %{
+                "type" => "row",
+                "key" => "plan_row",
+                "justify" => "end",
+                "elements" => [
+                  %{"type" => "text_question", "key" => "work_email", "weight" => 2},
+                  %{"type" => "text_question", "key" => "seats", "weight" => 1}
+                ]
+              }
+            ]
+          }
+        ],
+        "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
+      },
+      "moves" => %{"outcomes" => [], "back" => true},
+      "progress" => %{"step" => 2, "of" => 3}
+    }
+
+    # Sabotage: answered a waiting answer through the screen clause of the
+    # fitting function, refusing it; the waiting answer came back as the
+    # refusal and this test went red.
+    test "answers a waiting or done answer as it is, whatever the sets" do
+      for answer <- [
+            %{"state" => "waiting"},
+            %{"state" => "waiting", "reason" => "card_number_pending", "retry_after_ms" => 0},
+            %{"state" => "done", "result" => %{"plan" => "team"}}
+          ],
+          opts <- [%{}, %{"supports" => ["signup.kinds/1"]}] do
+        assert Journey.fit(answer, opts) == {:ok, answer}
+      end
+    end
+
+    # Sabotage: kept the weight on a replaced row's children in the
+    # flattening; the questions came back weighted and this test went red.
+    test "flattens for a client naming no set, keeping back and progress, and refits to the same answer" do
+      assert {:ok, fitted} = Journey.fit(@fit_answer, %{})
+
+      assert fitted == %{
+               @fit_answer
+               | "screen" => %{
+                   @fit_answer["screen"]
+                   | "elements" => [
+                       %{
+                         "type" => "heading",
+                         "key" => "plan_card",
+                         "level" => 2,
+                         "text" => "Your plan"
+                       },
+                       %{"type" => "text_question", "key" => "work_email"},
+                       %{"type" => "text_question", "key" => "seats"}
+                     ]
+                 }
+             }
+
+      assert Journey.fit(fitted, %{}) == {:ok, fitted}
+      assert Journey.fit(fitted, %{"supports" => ["riddler.screens/2"]}) == {:ok, fitted}
+    end
+
+    # Sabotage: dropped the struct guard from fit/2's opts; a struct was read
+    # as naming no set, the answer came back fitted and this test went red.
+    test "refuses opts that are not a plain map, or whose supports is not a list of strings" do
+      for opts <- [
+            nil,
+            ["riddler.screens/2"],
+            %URI{},
+            %{"supports" => "riddler.screens/2"},
+            %{"supports" => nil},
+            %{"supports" => [:riddler_screens]},
+            %{"supports" => ["riddler.screens/2" | "riddler.screens/1"]}
+          ] do
+        assert Journey.fit(@fit_answer, opts) == {:error, :unknown_status}, inspect(opts)
+      end
+    end
+
+    # Sabotage: made fit/2 read the core sets as riddler.screens/2 whatever
+    # was named; every corpus case of a client naming no set came back as
+    # the tree, not what present/3 answers, and this test went red.
+    test "fits the tree a client naming riddler.screens/2 is handed to what present/3 answers for the corpus case's own sets" do
+      fitted_cases =
+        for %{"input" => %{"status" => "screen"} = input, "expected" => expected} <-
+              Riddler.Corpus.cases("corpus/journey/present.json"),
+            not Map.has_key?(expected, "error") do
+          opts = Map.get(input, "opts", %{})
+          document = Document.admit(input["document"])
+
+          {:ok, tree} =
+            Journey.present(
+              document,
+              {:screen, input["screen"], Map.put(opts, "supports", ["riddler.screens/2"])},
+              input["root"]
+            )
+
+          assert Journey.fit(tree, opts) == {:ok, expected}, input["screen"]
+          :fitted
+        end
+
+      assert length(fitted_cases) > 50
+    end
+  end
+
   describe "decode_submit/1" do
     @submit %{
       "screen" => "account",
