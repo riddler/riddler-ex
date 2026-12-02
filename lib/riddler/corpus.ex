@@ -17,6 +17,7 @@ defmodule Riddler.Corpus do
   # meaningful in a checkout of this repository and nowhere else.
 
   alias Riddler.Corpus.TestAccess
+  alias Riddler.Corpus.TestKinds
   alias Riddler.Encoding
   alias Riddler.Journey
   alias Riddler.Journey.Access
@@ -110,23 +111,29 @@ defmodule Riddler.Corpus do
         do: {path, name}
   end
 
+  # A case may name the fixed test type sets, under `"sets"`, that the
+  # document is admitted, validated and resolved with, as `test_sets/1`
+  # gives them; a case naming none passes no set.
   defp run("screens.admit", input) do
-    case Document.admit(input["document"]) do
+    opts = [sets: test_sets(input["sets"])]
+
+    case Document.admit(input["document"], opts) do
       nil -> %{"admitted" => false, "findings" => []}
-      document -> %{"admitted" => true, "findings" => admit_findings(document)}
+      document -> %{"admitted" => true, "findings" => admit_findings(document, opts)}
     end
   end
 
   defp run("screens.resolve", input) do
-    document = admitted(input["document"])
+    opts = [sets: test_sets(input["sets"])]
+    document = admitted(input["document"], opts)
 
     case input["screen"] do
       nil ->
-        {:ok, resolved} = Screens.resolve(document, input["root"])
+        {:ok, resolved} = Screens.resolve(document, input["root"], opts)
         encode(resolved)
 
       screen_key ->
-        case Screens.resolve_screen(document, screen_key, input["root"]) do
+        case Screens.resolve_screen(document, screen_key, input["root"], opts) do
           {:ok, screen, _diagnostics} -> encode(screen)
           {:error, :no_such_screen} -> %{"error" => "no_such_screen"}
         end
@@ -161,7 +168,7 @@ defmodule Riddler.Corpus do
   end
 
   defp run("journey.present", input) do
-    document = admitted(input["document"])
+    document = admitted(input["document"], sets: test_sets(input["sets"]))
 
     case Journey.present(document, status(input), input["root"] || %{}) do
       {:ok, answer} -> answer
@@ -233,7 +240,7 @@ defmodule Riddler.Corpus do
   # is `{:done, result}` the same way, and any other value is handed over as
   # itself, which is a status outside the three.
   defp status(%{"status" => "screen", "opts" => opts} = input),
-    do: {:screen, input["screen"], opts}
+    do: {:screen, input["screen"], opts_sets(opts)}
 
   defp status(%{"status" => "screen"} = input), do: {:screen, input["screen"]}
   defp status(%{"status" => "waiting", "info" => info}), do: {:waiting, info}
@@ -262,6 +269,24 @@ defmodule Riddler.Corpus do
       {:error, :invalid_scope} -> data
     end
   end
+
+  # The fixed test type sets, by the name a case gives each; the file that
+  # defines them says what each holds. A case naming none passes no set, and
+  # any other value is handed over as itself.
+  defp test_sets(nil), do: []
+  defp test_sets(names) when is_list(names), do: Enum.map(names, &test_set/1)
+  defp test_sets(other), do: other
+
+  defp test_set("library"), do: TestKinds.Library
+  defp test_set(other), do: other
+
+  # A screen status's opts carrying `"sets"` as a list have each name in it
+  # handed over as the fixed test set it names; any other opts, and a
+  # `"sets"` that is not a list, are handed over as the case states them.
+  defp opts_sets(%{"sets" => names} = opts) when is_list(names),
+    do: Map.put(opts, "sets", test_sets(names))
+
+  defp opts_sets(opts), do: opts
 
   # `present`, `submit` and `back` are handed over as those operations, and any
   # other value as itself, which is an operation outside the three.
@@ -292,15 +317,15 @@ defmodule Riddler.Corpus do
     end
   end
 
-  defp admit_findings(document) do
-    case Document.validate(document) do
+  defp admit_findings(document, opts) do
+    case Document.validate(document, opts) do
       {:ok, _document} -> []
       {:error, findings} -> encode_findings(findings)
     end
   end
 
-  defp admitted(raw) do
-    case Document.admit(raw) do
+  defp admitted(raw, opts \\ []) do
+    case Document.admit(raw, opts) do
       nil -> raise ArgumentError, "a case input that is meant to be a document was not admitted"
       document -> document
     end

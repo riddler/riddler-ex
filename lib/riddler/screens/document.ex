@@ -108,8 +108,9 @@ defmodule Riddler.Screens.Document do
       variant refused for it is not also missing its candidates.
     * `document.unknown_type` - the registry has no such type, or, in a
       document read as version 1, the type is `group` or `row`, which only a
-      version 2 document carries. The message names the types the
-      document's version knows.
+      version 2 document carries, and no type set the call was passed
+      holds it. The message names the types the document's version knows
+      and the passed sets' kinds.
     * `document.duplicate_key` - a key used twice anywhere in the document.
       Only the keys that are strings are compared. A key that is not a string
       is already `document.invalid_key`, and two elements carrying the same
@@ -293,6 +294,7 @@ defmodule Riddler.Screens.Document do
   alias Riddler.Screens.Checks
   alias Riddler.Screens.Compilers
   alias Riddler.Screens.Registry
+  alias Riddler.Screens.TypeSet
   alias Riddler.Template
 
   # The content kind this module is the runtime for, and the kind a document
@@ -436,9 +438,16 @@ defmodule Riddler.Screens.Document do
   @doc """
   Turns a decoded JSON document into the struct, or answers `nil`.
 
-  Total: it never raises, whatever it is handed. `nil` means the input is not
-  a screen document. A document that is wrong rather than absent is
-  admitted here and refused by `validate/1`.
+  Total: it never raises, whatever document it is handed. `nil` means the
+  input is not a screen document. A document that is wrong rather than
+  absent is admitted here and refused by `validate/2`.
+
+  `opts` is a keyword list whose `:sets` is a list of the host's type sets,
+  as `Riddler.Screens.TypeSet` describes. An element whose type is a kind of
+  a passed set is admitted with the fields the kind's module names, at
+  version 1 and version 2 alike, and as a leaf. With no `:sets`, admission
+  answers as it does without them. A set the call cannot read raises
+  `ArgumentError`: it is the host's code, not its data.
 
       iex> Riddler.Screens.Document.admit(%{"screens" => []})
       %Riddler.Screens.Document{schema_version: nil, kind: "screens", id: nil, metadata: %{}, screens: []}
@@ -446,13 +455,18 @@ defmodule Riddler.Screens.Document do
       iex> Riddler.Screens.Document.admit(%{"screens" => "three of them"})
       nil
   """
-  @spec admit(term()) :: t() | nil
-  def admit(raw) when is_map(raw) and not is_struct(raw) do
+  @spec admit(term(), keyword()) :: t() | nil
+  def admit(raw, opts \\ [])
+
+  def admit(raw, opts) when is_map(raw) and not is_struct(raw) do
+    %{kinds: kinds} = TypeSet.from_opts!(opts)
+
     with screens when is_list(screens) <- Map.get(raw, "screens"),
          true <- typed?(raw, @envelope_scalars),
          {:ok, metadata} <- admit_metadata(Map.fetch(raw, "metadata")),
          version = integral(Map.get(raw, "schema_version")),
-         {:ok, admitted} <- admit_each(screens, &admit_screen(&1, spelling(version, screens))) do
+         spelling = Map.put(spelling(version, screens), :kinds, kinds),
+         {:ok, admitted} <- admit_each(screens, &admit_screen(&1, spelling)) do
       %__MODULE__{
         schema_version: version,
         kind: admit_kind(Map.get(raw, "kind")),
@@ -465,14 +479,20 @@ defmodule Riddler.Screens.Document do
     end
   end
 
-  def admit(_raw), do: nil
+  def admit(_raw, opts) do
+    TypeSet.from_opts!(opts)
+    nil
+  end
 
   @doc """
   Returns `{:ok, document}` or every finding against it.
 
   The checks are the document's own - keys, conditions, templates,
   duplicates, and the fields each type requires - together with the checks
-  each type raises about itself. Findings come back in document order, element
+  each type raises about itself, a kind of a passed set's included. `opts`
+  takes the host's type sets under `:sets`, as `admit/2` does; an element
+  whose type neither the registry nor a passed set knows is
+  `document.unknown_type`. Findings come back in document order, element
   by element, with the duplicate keys first because they are about the document
   rather than about any one element.
 
@@ -485,15 +505,17 @@ defmodule Riddler.Screens.Document do
       iex> {finding.code, finding.element_key}
       {"document.unknown_type", "pictures"}
   """
-  @spec validate(t()) :: {:ok, t()} | {:error, [Finding.t()]}
-  def validate(%__MODULE__{} = document) do
+  @spec validate(t(), keyword()) :: {:ok, t()} | {:error, [Finding.t()]}
+  def validate(%__MODULE__{} = document, opts \\ []) do
+    %{kinds: kinds} = TypeSet.from_opts!(opts)
     secrets = secret_keys(document)
+    reading = %{version: document.schema_version, kinds: kinds}
 
     findings =
       kind_findings(document) ++
         envelope_findings(document) ++
         duplicate_findings(document) ++
-        Enum.flat_map(document.screens, &screen_findings(&1, secrets, document.schema_version))
+        Enum.flat_map(document.screens, &screen_findings(&1, secrets, reading))
 
     case findings do
       [] -> {:ok, document}
@@ -628,9 +650,9 @@ defmodule Riddler.Screens.Document do
       |> admit_checks()
       |> admit_weight(spelling)
 
-    case Registry.fetch(common.type, spelling.version) do
-      {:ok, module} ->
-        admit_typed(raw, common, module, other, spelling)
+    case fetch_type(common.type, spelling.version, spelling.kinds) do
+      {:ok, _module, fields} ->
+        admit_typed(raw, common, fields, other, spelling)
 
       :error ->
         with :ok <- held(other, spelling),
@@ -662,8 +684,28 @@ defmodule Riddler.Screens.Document do
   defp admit_checks(%{checks: checks} = common), do: %{common | checks: Checks.admit(checks)}
   defp admit_checks(common), do: common
 
-  defp admit_typed(raw, common, module, other, spelling) do
-    %{required: required, optional: optional} = module.fields()
+  # The module implementing `type` in a document read at `version`, and the
+  # fields an element of it carries: the registry's type, or else a kind of a
+  # set the call was passed, at either version. A kind is a leaf, so a field
+  # its module names `elements` is not one of its fields.
+  defp fetch_type(type, version, kinds) do
+    case Registry.fetch(type, version) do
+      {:ok, module} ->
+        {:ok, module, module.fields()}
+
+      :error ->
+        case Map.fetch(kinds, type) do
+          {:ok, module} -> {:ok, module, leaf_fields(module.fields())}
+          :error -> :error
+        end
+    end
+  end
+
+  defp leaf_fields(%{required: required, optional: optional}),
+    do: %{required: required -- [:elements], optional: optional -- [:elements]}
+
+  defp admit_typed(raw, common, fields, other, spelling) do
+    %{required: required, optional: optional} = fields
     refused = (:elements in required or :elements in optional) && refused(other, spelling)
 
     with :ok <- held(other, spelling),
@@ -953,10 +995,10 @@ defmodule Riddler.Screens.Document do
     end
   end
 
-  defp screen_findings(screen, secrets, version) do
+  defp screen_findings(screen, secrets, %{version: version} = reading) do
     key_findings(screen.key, "the screen #{inspect(screen.title)}") ++
       other_spelling_findings(screen, "screen", version) ++
-      Enum.flat_map(screen.elements, &node_findings(&1, secrets, version, @screen_place)) ++
+      Enum.flat_map(screen.elements, &node_findings(&1, secrets, reading, @screen_place)) ++
       outcome_findings(screen)
   end
 
@@ -1093,25 +1135,25 @@ defmodule Riddler.Screens.Document do
     }
   end
 
-  defp node_findings(node, secrets, version, place) do
-    case Registry.fetch(node.type, version) do
+  defp node_findings(node, secrets, %{version: version, kinds: kinds} = reading, place) do
+    case fetch_type(node.type, version, kinds) do
       :error ->
         [
           %Finding{
             code: "document.unknown_type",
             message:
-              "#{inspect(node.type)} is not an element type this package knows; the types are #{Enum.join(Registry.types(version), ", ")}",
+              "#{inspect(node.type)} is not an element type this package knows; the types are #{Enum.join(known_types(version, kinds), ", ")}",
             field: "type",
             element_key: Finding.element_key(node[:key])
           }
         ]
 
-      {:ok, module} ->
+      {:ok, module, fields} ->
         key = Finding.element_key(node[:key])
 
         key_findings(node[:key], "the #{node.type} element") ++
           condition_findings(node, key) ++
-          spelled_fields(missing_findings(node, module, key), version) ++
+          spelled_fields(missing_findings(node, fields, key), version) ++
           other_spelling_findings(node, node.type, version) ++
           template_findings(node, key) ++
           secret_reference_findings(node, key, secrets) ++
@@ -1120,7 +1162,7 @@ defmodule Riddler.Screens.Document do
           check_findings(node, key, secrets) ++
           Enum.flat_map(
             candidates(node),
-            &node_findings(&1, secrets, version, inner(node, place))
+            &node_findings(&1, secrets, reading, inner(node, place))
           )
     end
   end
@@ -1481,8 +1523,16 @@ defmodule Riddler.Screens.Document do
     }
   end
 
-  defp missing_findings(node, module, key) do
-    %{required: required} = module.fields()
+  # The types a document read at `version` knows: the registry's, and the
+  # kinds of the sets the call was passed. With no set passed, the
+  # registry's alone, as before.
+  defp known_types(version, kinds) when map_size(kinds) == 0, do: Registry.types(version)
+
+  defp known_types(version, kinds),
+    do: Enum.sort(Registry.types(version) ++ Map.keys(kinds))
+
+  defp missing_findings(node, fields, key) do
+    %{required: required} = fields
 
     for field <- required,
         not Map.has_key?(node, field),

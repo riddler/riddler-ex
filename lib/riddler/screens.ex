@@ -237,6 +237,7 @@ defmodule Riddler.Screens do
   alias Riddler.Screens.Resolved
   alias Riddler.Screens.Seal
   alias Riddler.Screens.Type.SecretQuestion
+  alias Riddler.Screens.TypeSet
   alias Riddler.Screens.Upgrade
   alias Riddler.Screens.Url
   alias Riddler.Screens.Validation
@@ -262,6 +263,14 @@ defmodule Riddler.Screens do
   The root is read for `"context"` and `"responses"` and nothing else; either
   one absent is the same as it being empty.
 
+  `opts` is a keyword list whose `:sets` is a list of the host's type sets,
+  as `Riddler.Screens.TypeSet` describes; a host passes the sets it admitted
+  the document with. An element of a host's kind is a leaf and is resolved
+  as any leaf is: its condition decided, its template fields rendered, and
+  every other field it was admitted with carried as it is. A set the call
+  cannot read raises `ArgumentError`; with no `:sets`, resolution answers as
+  it does without them.
+
       iex> document =
       ...>   Riddler.Screens.Document.admit(%{
       ...>     "schema_version" => 2,
@@ -285,8 +294,9 @@ defmodule Riddler.Screens do
       iex> {hd(resolved.screens).elements, resolved.diagnostics.undecidable_conditions}
       {[], [%{key: "account_greeting", condition: "responses.first_name != ''"}]}
   """
-  @spec resolve(Document.t(), map()) :: {:ok, Resolved.t()}
-  def resolve(%Document{} = document, root) when is_map(root) do
+  @spec resolve(Document.t(), map(), keyword()) :: {:ok, Resolved.t()}
+  def resolve(%Document{} = document, root, opts \\ []) when is_map(root) do
+    TypeSet.from_opts!(opts)
     root = normalize(root)
     scope = scope(document, root)
 
@@ -320,6 +330,8 @@ defmodule Riddler.Screens do
   under that key: asking for a screen that is not there is the host's mistake,
   not a visitor's, and is worth an error rather than an empty screen.
 
+  `opts` takes the host's type sets under `:sets`, as `resolve/3` does.
+
       iex> document =
       ...>   Riddler.Screens.Document.admit(%{
       ...>     "schema_version" => 2,
@@ -352,9 +364,11 @@ defmodule Riddler.Screens do
       iex> Riddler.Screens.resolve_screen(document, "plan", %{})
       {:error, :no_such_screen}
   """
-  @spec resolve_screen(Document.t(), term(), map()) ::
+  @spec resolve_screen(Document.t(), term(), map(), keyword()) ::
           {:ok, Resolved.screen(), Resolved.diagnostics()} | {:error, :no_such_screen}
-  def resolve_screen(%Document{} = document, screen_key, root) when is_map(root) do
+  def resolve_screen(%Document{} = document, screen_key, root, opts \\ []) when is_map(root) do
+    TypeSet.from_opts!(opts)
+
     case checked_screen(document, screen_key, normalize(root)) do
       {:ok, screen, diagnostics} -> {:ok, unchecked(screen), diagnostics}
       {:error, :no_such_screen} = no_such_screen -> no_such_screen
