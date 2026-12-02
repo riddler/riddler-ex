@@ -29,6 +29,11 @@ defmodule Riddler.Journey do
     * `:done`, or `{:done, result}` - the execution has finished, and
       `result` is what the host has to show for it.
 
+  A screen status's `opts` may also name the sets of element types the
+  client the answer is for supports, under `"supports"`; the answer is then
+  fitted to them, as `present/3` describes, and `fit/2` fits an answer a
+  transport already holds the same way.
+
   `present/3` answers a string-keyed map whose `"state"` is `"screen"`,
   `"waiting"` or `"done"`, with `"screen"` and `"moves"` beside it exactly
   when the state is a screen, `"progress"` beside a screen state exactly when
@@ -104,8 +109,24 @@ defmodule Riddler.Journey do
   alias Riddler.Finding
   alias Riddler.Screens
   alias Riddler.Screens.Document
+  alias Riddler.Screens.Registry
 
   @submit_keys ["screen", "outcome", "responses"]
+
+  # The package's own sets of element types, by name: the first the eleven
+  # types riddler 0.9.0 presented, the second those and the two containers.
+  # Derived from the registry, which knows a version 1 document's types and a
+  # version 2 document's.
+  @core_sets %{
+    "riddler.screens/1" => Registry.types(1),
+    "riddler.screens/2" => Registry.types(2)
+  }
+
+  # Naming no set is naming the first core set.
+  @no_set_named ["riddler.screens/1"]
+
+  # The two types a flattened screen replaces by their children.
+  @transparent ["group", "row"]
 
   @typedoc "Where the host's execution is for the visitor."
   @type status ::
@@ -117,8 +138,10 @@ defmodule Riddler.Journey do
           | {:done, result :: map()}
 
   @typedoc """
-  Optionally `"back"` => `t:boolean/0` and `"progress"` => `%{"step" =>
-  t:pos_integer/0, "of" => t:pos_integer/0}`. Other keys are not read.
+  Optionally `"back"` => `t:boolean/0`, `"progress"` => `%{"step" =>
+  t:pos_integer/0, "of" => t:pos_integer/0}` and `"supports"` =>
+  `[t:String.t/0]`, the names of the sets of element types the client
+  supports. Other keys are not read.
   """
   @type screen_opts :: map()
 
@@ -200,9 +223,10 @@ defmodule Riddler.Journey do
   outcome in a document `Riddler.Screens.Document.validate/1` accepts, so no
   outcome is listed twice. `"back"` is `true` exactly when the host passed
   `{:screen, key, opts}` with `"back"` true in `opts`, and `false`
-  otherwise. `opts` is a string-keyed map; a key it carries beside `"back"`
-  and `"progress"` is not read and nothing of it reaches the answer, so
-  `{:screen, key, %{}}` answers exactly what `{:screen, key}` answers.
+  otherwise. `opts` is a string-keyed map; a key it carries beside `"back"`,
+  `"progress"` and `"supports"` is not read and nothing of it reaches the
+  answer, so `{:screen, key, %{}}` answers exactly what `{:screen, key}`
+  answers.
 
   Beside `"moves"` the answer carries `"progress"`, `%{"step" => n, "of" =>
   m}`, exactly when `opts` carries a `"progress"`: a map of `"step"` and
@@ -212,6 +236,51 @@ defmodule Riddler.Journey do
   no `"progress"` key. This module counts no steps: how far through a Path a
   visitor is, is the host's engine's to know, and a client draws progress
   only when the answer carries it.
+
+  ## The sets a client supports
+
+  The answer for a screen status is fitted to the element types the client
+  it is for supports. A client names sets of types, and `opts` carries their
+  names under `"supports"`, a list of strings. The package's own sets are
+  `"riddler.screens/1"`, the eleven types riddler 0.9.0 presented (`heading`,
+  `text`, `image`, `divider`, `link`, `text_question`, `choice_question`,
+  `boolean_question`, `secret_question`, `button` and `variant`), and
+  `"riddler.screens/2"`, those eleven and `group` and `row`. `{:screen, key}`,
+  `opts` with no `"supports"`, and a `"supports"` that is an empty list each
+  name no set, and naming no set is naming `"riddler.screens/1"`. A name the
+  package does not know holds no type: it is not refused, and it adds
+  nothing. A `"supports"` that is not a list of strings is `{:error,
+  :unknown_status}`.
+
+  The supported types are those of every set named. The answer is one of
+  three:
+
+    * every shown element, at any depth, has a supported type: the screen as
+      above;
+    * otherwise every shown `group` and `row` whose type is not supported is
+      replaced by its shown children, in order, and where every element then
+      shown has a supported type, the answer is that flattened screen;
+    * otherwise `%{"state" => "waiting", "reason" => "unsupported_elements"}`,
+      with no `"retry_after_ms"`, no `"screen"`, no `"moves"` and no
+      `"progress"`: asking again with the same sets answers the same.
+
+  `group` and `row` are the only types replaced by their children; an element
+  of any other type the sets do not hold is the third answer. A replaced group
+  that carries a `"title"` is replaced first by a `heading` whose `"key"` is
+  the group's, whose `"level"` is the group's depth plus one (its depth being
+  the number of groups and rows it sits inside, plus one, so 2 for a group on
+  the screen's own list), and whose `"text"` is the title as rendered, and
+  then by its children. Nothing else of a replaced container reaches the
+  answer: a group's `"style"`, a row's `"align"` and `"justify"`, the
+  container's accessible fields and its children's `"weight"` are dropped. The
+  diagnostics and `"moves"` are not changed by fitting: flattening keeps the
+  order of every element it keeps.
+
+  A document of riddler 0.9.0's vocabulary, which writes no group and no row,
+  shows no type outside `"riddler.screens/1"`, so a client naming no set is
+  handed the screen as is. A document that writes a group or a row is handed
+  as a tree only to a client whose sets hold `group` and `row`, such as one
+  naming `"riddler.screens/2"`.
 
   A text, choice or boolean question's element carries `"value"` where a
   response the root holds, its prefill or its default yields one, as
@@ -247,7 +316,8 @@ defmodule Riddler.Journey do
   three is `{:error, :unknown_status}`, so a host that builds its status from
   its own data is told rather than handed an exception. So is `{:screen,
   key, opts}` whose `opts` is not a map (a struct included), whose `"back"`
-  is not a boolean, or whose `"progress"` is not a map (a struct included),
+  is not a boolean, whose `"supports"` is not a list of strings, or whose
+  `"progress"` is not a map (a struct included),
   lacks `"step"` or `"of"`, or carries one that is not an integer or is
   below 1, or a `"step"` above `"of"`, whatever `key` names. So is `{:waiting,
   info}` whose `info` is not a map (a struct included), whose `"reason"` is
@@ -305,6 +375,12 @@ defmodule Riddler.Journey do
       {:error, :unknown_status}
       iex> Riddler.Journey.present(
       ...>   document,
+      ...>   {:screen, "patron_details", %{"supports" => ["library.kinds/1"]}},
+      ...>   %{}
+      ...> )
+      {:ok, %{"state" => "waiting", "reason" => "unsupported_elements"}}
+      iex> Riddler.Journey.present(
+      ...>   document,
       ...>   {:waiting, %{"reason" => "card_number_pending", "retry_after_ms" => 5000}},
       ...>   %{}
       ...> )
@@ -325,12 +401,13 @@ defmodule Riddler.Journey do
   @spec present(Document.t(), term(), root()) ::
           {:ok, answer()} | {:error, :no_such_screen} | {:error, :unknown_status}
   def present(%Document{} = document, {:screen, key}, root) when is_map(root),
-    do: present_screen(document, key, false, nil, root)
+    do: present_screen(document, key, false, nil, @no_set_named, root)
 
   def present(%Document{} = document, {:screen, key, opts}, root) when is_map(root) do
     with {:ok, back} <- back(opts),
-         {:ok, progress} <- progress(opts) do
-      present_screen(document, key, back, progress, root)
+         {:ok, progress} <- progress(opts),
+         {:ok, supports} <- supports(opts) do
+      present_screen(document, key, back, progress, supports, root)
     else
       :error -> {:error, :unknown_status}
     end
@@ -352,6 +429,70 @@ defmodule Riddler.Journey do
       do: {:ok, %{"state" => "done", "result" => Encoding.to_data(result)}}
 
   def present(%Document{}, _status, root) when is_map(root), do: {:error, :unknown_status}
+
+  @doc """
+  An answer `present/3` gave, fitted to the sets `opts` names.
+
+  A transport that holds an answer a host gave without fitting it - a host
+  that exports no `c:Riddler.Journey.Host.present/2` answers `present/1` -
+  fits it here before handing it to a client. `opts` is read for
+  `"supports"`, the names of the sets the client sent, and nothing else; it
+  is read as a screen status's `opts` is in `present/3`, so naming no set is
+  naming `"riddler.screens/1"`, and the answer is one of the three that
+  function describes, over the package's own sets alone: a name that is not
+  one of the package's sets holds no type here.
+
+  A waiting or done answer, and anything else that is not a screen answer, is
+  answered as it is, and so is a screen answer every type of which is
+  supported, so fitting an answer twice answers what fitting it once does.
+  An `opts` that is not a map (a struct included), or whose `"supports"` is
+  not a list of strings, is `{:error, :unknown_status}`, the refusal
+  `present/3` gives for it. No document is read.
+
+      iex> answer = %{
+      ...>   "state" => "screen",
+      ...>   "screen" => %{
+      ...>     "key" => "patron_name",
+      ...>     "title" => "Your name",
+      ...>     "elements" => [
+      ...>       %{
+      ...>         "type" => "group",
+      ...>         "key" => "name_card",
+      ...>         "title" => "Name on your card",
+      ...>         "style" => "card",
+      ...>         "elements" => [
+      ...>           %{"type" => "text_question", "key" => "given_name", "label" => "Given name"}
+      ...>         ]
+      ...>       }
+      ...>     ],
+      ...>     "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
+      ...>   },
+      ...>   "moves" => %{"outcomes" => [], "back" => false}
+      ...> }
+      iex> {:ok, fitted} = Riddler.Journey.fit(answer, %{})
+      iex> fitted["screen"]["elements"]
+      [
+        %{"type" => "heading", "key" => "name_card", "level" => 2, "text" => "Name on your card"},
+        %{"type" => "text_question", "key" => "given_name", "label" => "Given name"}
+      ]
+      iex> Riddler.Journey.fit(answer, %{"supports" => ["riddler.screens/2"]}) == {:ok, answer}
+      true
+      iex> Riddler.Journey.fit(fitted, %{}) == {:ok, fitted}
+      true
+      iex> Riddler.Journey.fit(answer, %{"supports" => ["library.kinds/1"]})
+      {:ok, %{"state" => "waiting", "reason" => "unsupported_elements"}}
+      iex> Riddler.Journey.fit(answer, %{"supports" => "riddler.screens/2"})
+      {:error, :unknown_status}
+  """
+  @spec fit(answer(), map()) :: {:ok, answer()} | {:error, :unknown_status}
+  def fit(answer, opts) when is_map(opts) and not is_struct(opts) do
+    case supports(opts) do
+      {:ok, supports} -> {:ok, fit_answer(answer, supported_types(supports))}
+      :error -> {:error, :unknown_status}
+    end
+  end
+
+  def fit(_answer, _opts), do: {:error, :unknown_status}
 
   @doc """
   The root with its `"context"` replaced by `context`, whole.
@@ -548,7 +689,7 @@ defmodule Riddler.Journey do
   defp waiting_value?("reason", value), do: is_binary(value)
   defp waiting_value?("retry_after_ms", value), do: is_integer(value) and value >= 0
 
-  defp present_screen(document, key, back, progress, root) do
+  defp present_screen(document, key, back, progress, supports, root) do
     case Screens.resolve_screen(document, key, root) do
       {:ok, screen, diagnostics} ->
         answer = %{
@@ -557,7 +698,7 @@ defmodule Riddler.Journey do
           "moves" => %{"outcomes" => outcomes(screen), "back" => back}
         }
 
-        {:ok, put_progress(answer, progress)}
+        {:ok, answer |> put_progress(progress) |> fit_answer(supported_types(supports))}
 
       {:error, :no_such_screen} = no_such_screen ->
         no_such_screen
@@ -598,6 +739,84 @@ defmodule Riddler.Journey do
         {:ok, nil}
     end
   end
+
+  # The screen options' supports, the names of the sets the client supports,
+  # kept only where it is a proper list of strings. Absent, or an empty list,
+  # it names no set, which is naming the first core set. Anything else is
+  # `:error`, which `present/3` and `fit/2` answer as a status outside the
+  # shapes. The caller has already refused opts that are not a plain map.
+  defp supports(opts) do
+    case Map.fetch(opts, "supports") do
+      {:ok, []} -> {:ok, @no_set_named}
+      {:ok, names} -> if strings?(names), do: {:ok, names}, else: :error
+      :error -> {:ok, @no_set_named}
+    end
+  end
+
+  defp strings?([name | rest]) when is_binary(name), do: strings?(rest)
+  defp strings?([]), do: true
+  defp strings?(_names), do: false
+
+  # The union of the types of every named set the package knows. A name it
+  # does not know holds no type.
+  defp supported_types(names),
+    do: names |> Enum.flat_map(&Map.get(@core_sets, &1, [])) |> MapSet.new()
+
+  # A presented answer fitted to the supported types: a screen answer whose
+  # shown elements all have a supported type once every unsupported group
+  # and row is replaced by its children, with that flattened screen in
+  # place, or the unsupported_elements refusal. Anything else is answered as
+  # it is. Flattening keeps the order of every element it keeps, so the
+  # moves read from the tree are the moves of the flattened list.
+  defp fit_answer(
+         %{"state" => "screen", "screen" => %{"elements" => elements} = screen} = answer,
+         types
+       )
+       when is_list(elements) do
+    fitted = flatten(elements, types, 1)
+
+    if Enum.all?(fitted, &supported?(&1, types)),
+      do: Map.put(answer, "screen", Map.put(screen, "elements", fitted)),
+      else: %{"state" => "waiting", "reason" => "unsupported_elements"}
+  end
+
+  defp fit_answer(answer, _types), do: answer
+
+  # Elements at `depth`, the number of groups and rows they sit inside plus
+  # one, with every group and row whose type is not supported replaced by its
+  # children: a titled group by a heading of its title first. Nothing else of
+  # a replaced container is kept, and its children lose their weight.
+  defp flatten(elements, types, depth),
+    do: Enum.flat_map(elements, &flatten_element(&1, types, depth))
+
+  defp flatten_element(%{"type" => type, "elements" => children} = element, types, depth)
+       when type in @transparent and is_list(children) do
+    if MapSet.member?(types, type) do
+      [Map.put(element, "elements", flatten(children, types, depth + 1))]
+    else
+      title_heading(element, depth) ++
+        flatten(Enum.map(children, &unweighted/1), types, depth + 1)
+    end
+  end
+
+  defp flatten_element(element, _types, _depth), do: [element]
+
+  defp title_heading(%{"type" => "group", "key" => key, "title" => title}, depth),
+    do: [%{"type" => "heading", "key" => key, "level" => depth + 1, "text" => title}]
+
+  defp title_heading(_container, _depth), do: []
+
+  defp unweighted(element) when is_map(element), do: Map.delete(element, "weight")
+  defp unweighted(element), do: element
+
+  # Whether an element, and every element a kept group or row holds, has a
+  # supported type.
+  defp supported?(%{"type" => type, "elements" => children}, types)
+       when type in @transparent and is_list(children),
+       do: MapSet.member?(types, type) and Enum.all?(children, &supported?(&1, types))
+
+  defp supported?(%{"type" => type}, types), do: MapSet.member?(types, type)
+  defp supported?(_element, _types), do: false
 
   defp put_progress(answer, nil), do: answer
   defp put_progress(answer, progress), do: Map.put(answer, "progress", progress)

@@ -1,7 +1,8 @@
 defmodule Riddler.Journey.Host do
   @moduledoc """
   The host's own loop, as a behaviour: the four callbacks a renderer drives
-  any host through.
+  any host through, and an optional fifth that fits an answer to the sets a
+  client supports.
 
   A host implements this behaviour to start a Journey, say where one is,
   take a submit and take a back request; this package calls none of the
@@ -13,6 +14,7 @@ defmodule Riddler.Journey.Host do
   |---|---|
   | `c:start/2` | `{:ok, journey, answer}` for the Journey it started, or `{:error, :no_such_journey}` |
   | `c:present/1` | `{:ok, scope, answer}`, the Journey's scope beside where it is, or `{:error, :no_such_journey}` |
+  | `c:present/2` (optional) | what `c:present/1` answers, with `answer` fitted to the sets the client supports |
   | `c:submit/2` | `{:ok, answer}`, `{:error, findings}`, or `{:error, :no_such_journey}` |
   | `c:back/2` | `{:ok, answer}`, `{:error, findings}`, or `{:error, :no_such_journey}` |
 
@@ -30,6 +32,27 @@ defmodule Riddler.Journey.Host do
   both. `c:present/1` answers the scope so that a renderer has it for its
   check on mount, and holds it for the checks after, since a scope does not
   change once the Journey starts.
+
+  ## The sets a client supports
+
+  A client names the sets of element types it supports, and the answer it
+  is handed is fitted to them, as `Riddler.Journey.present/3` describes: the
+  screen as is, the screen with each `group` and `row` it does not support
+  replaced by its children, or a waiting answer whose `"reason"` is
+  `"unsupported_elements"`. A renderer or transport calls `c:present/2` with
+  the names the client sent, `%{"supports" => names}`, or `%{}` when the
+  client named none, where the host exports it, and hands its answer on as
+  the host answered it. A host implementing `c:present/2` passes
+  `"supports"` on in the `opts` of its `{:screen, key, opts}` status, and may
+  answer anything `Riddler.Journey.present/3` answers in place of the
+  refusal, its own fallback screen included.
+
+  Where the host does not export `c:present/2`, the renderer or transport
+  calls `c:present/1`, as before, and fits the answer itself with
+  `Riddler.Journey.fit/2`, which knows the package's own sets alone. So a
+  host written against the four callbacks keeps working, and its clients are
+  handed flattened screens. Which call fits the answers of `c:start/2`,
+  `c:submit/2` and `c:back/2` is each renderer's or transport's own.
 
   ## What a renderer asks, and when
 
@@ -72,6 +95,17 @@ defmodule Riddler.Journey.Host do
           # {:ok, scope, answer}, or {:error, :no_such_journey}.
         end
 
+        # Optional: where it is left out, a renderer calls present/1 and
+        # fits the answer itself.
+        @impl true
+        def present(journey, opts) do
+          # Builds the Journey's status with opts' "supports" in its own
+          # opts and calls Riddler.Journey.present/3; where that answers the
+          # unsupported_elements refusal, the host may present a fallback
+          # screen of its own instead. {:ok, scope, answer}, or
+          # {:error, :no_such_journey}.
+        end
+
         @impl true
         def submit(journey, submit) do
           # {:ok, answer}, {:error, findings}, or {:error, :no_such_journey}.
@@ -107,6 +141,23 @@ defmodule Riddler.Journey.Host do
   """
   @callback present(journey()) ::
               {:ok, Scope.t(), Journey.answer()} | {:error, :no_such_journey}
+
+  @doc """
+  Where the Journey named `journey` is, as `c:present/1` answers it, with the
+  answer fitted to the sets the client supports. `opts` is a string-keyed
+  map carrying `"supports"`, the list of set names the client sent, and no
+  `"supports"` where the client named none. Answers `{:ok, scope, answer}`,
+  `answer` already fitted, or `{:error, :no_such_journey}` for a Journey the
+  host does not have.
+
+  Optional. A renderer or transport calls it where the host exports it, and
+  otherwise calls `c:present/1` and fits the answer with
+  `Riddler.Journey.fit/2`.
+  """
+  @callback present(journey(), opts :: map()) ::
+              {:ok, Scope.t(), Journey.answer()} | {:error, :no_such_journey}
+
+  @optional_callbacks present: 2
 
   @doc """
   Takes a submit, as `Riddler.Journey.decode_submit/1` answers it, for the

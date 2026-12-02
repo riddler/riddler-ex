@@ -65,13 +65,45 @@ defmodule Riddler.Journey.HostTest do
     |> String.replace(~r/\s+/, " ")
   end
 
-  # Sabotage: renamed the back/2 callback to step_back/2; the callback list
-  # read [present: 1, start: 2, step_back: 2, submit: 2] and this test went red.
-  test "the behaviour's callbacks are start/2, present/1, submit/2 and back/2, none optional" do
-    assert Enum.sort(Host.behaviour_info(:callbacks)) ==
-             [back: 2, present: 1, start: 2, submit: 2]
+  # The same host with the optional present/2 as well.
+  @with_present_two """
+  defmodule Riddler.Journey.HostTest.DisputesFitted do
+    @behaviour Riddler.Journey.Host
 
-    assert Host.behaviour_info(:optional_callbacks) == []
+    @impl true
+    def start(_path, _scope), do: {:error, :no_such_journey}
+
+    @impl true
+    def present(_journey), do: {:error, :no_such_journey}
+
+    @impl true
+    def present(_journey, _opts), do: {:error, :no_such_journey}
+
+    @impl true
+    def submit(_journey, _submit), do: {:error, :no_such_journey}
+
+    @impl true
+    def back(_journey, _back_request), do: {:error, :no_such_journey}
+  end
+  """
+
+  # Sabotage: renamed the back/2 callback to step_back/2; the callback list
+  # read [present: 1, present: 2, start: 2, step_back: 2, submit: 2] and this
+  # test went red. And again with present/2 left out of
+  # @optional_callbacks; the optional list read [] and this test went red.
+  test "the behaviour's callbacks are start/2, present/1, submit/2 and back/2, and an optional present/2" do
+    assert Enum.sort(Host.behaviour_info(:callbacks)) ==
+             [back: 2, present: 1, present: 2, start: 2, submit: 2]
+
+    assert Host.behaviour_info(:optional_callbacks) == [present: 2]
+  end
+
+  # Sabotage: made present/2 a required callback; the host written against
+  # the four callbacks was warned that it does not implement present/2 and
+  # this test went red.
+  test "a host without present/2 compiles clean, and so does one with it" do
+    assert compile(@complete) == []
+    assert compile(@with_present_two) == []
   end
 
   # Sabotage: marked back/2 optional (@optional_callbacks back: 2); the host
@@ -88,19 +120,19 @@ defmodule Riddler.Journey.HostTest do
   # Sabotage: dropped `| {:error, :no_such_journey}` from present/1's spec;
   # its spec no longer carried the refusal and this test went red.
   test "every callback may answer the one refusal" do
-    for {name, arity} <- [start: 2, present: 1, submit: 2, back: 2] do
+    for {name, arity} <- [start: 2, present: 1, present: 2, submit: 2, back: 2] do
       assert callback_spec(name, arity) =~ "{:error, :no_such_journey}"
     end
   end
 
   # Sabotage: typed submit/2's findings as [term()]; its spec no longer named
   # Riddler.Finding and this test went red.
-  test "submit/2 and back/2 may answer findings, and start/2 and present/1 may not" do
+  test "submit/2 and back/2 may answer findings, and start/2, present/1 and present/2 may not" do
     for {name, arity} <- [submit: 2, back: 2] do
       assert callback_spec(name, arity) =~ "{:error, [Riddler.Finding.t()]}"
     end
 
-    for {name, arity} <- [start: 2, present: 1] do
+    for {name, arity} <- [start: 2, present: 1, present: 2] do
       refute callback_spec(name, arity) =~ "Riddler.Finding"
     end
   end
@@ -113,6 +145,9 @@ defmodule Riddler.Journey.HostTest do
 
     assert callback_spec(:present, 1) =~
              "{:ok, Riddler.Journey.Scope.t(), Riddler.Journey.answer()}"
+
+    assert callback_spec(:present, 2) =~
+             "present(journey(), opts :: map()) :: {:ok, Riddler.Journey.Scope.t(), Riddler.Journey.answer()}"
 
     assert callback_spec(:submit, 2) =~ "submit(journey(), Riddler.Journey.submit())"
     assert callback_spec(:back, 2) =~ "back(journey(), Riddler.Journey.back_request())"

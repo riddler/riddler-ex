@@ -51,6 +51,10 @@ defmodule Riddler.Screens.LayoutTest do
 
   defp root(context, responses \\ %{}), do: %{"context" => context, "responses" => responses}
 
+  # A screen status for a client whose sets hold group and row, which is
+  # handed the tree.
+  defp tree_status, do: {:screen, "account", %{"supports" => ["riddler.screens/2"]}}
+
   defp resolved(elements, root) do
     {:ok, screen, diagnostics} = Screens.resolve_screen(document(elements), "account", root)
     {screen.elements, diagnostics}
@@ -366,7 +370,7 @@ defmodule Riddler.Screens.LayoutTest do
         assert Map.keys(element) |> Enum.sort() == [:key, :text, :type], element.key
       end
 
-      {:ok, answer} = Journey.present(document(elements), {:screen, "account"}, root(%{}))
+      {:ok, answer} = Journey.present(document(elements), tree_status(), root(%{}))
 
       assert [
                %{"key" => "plan_note"} = presented_plain,
@@ -537,7 +541,7 @@ defmodule Riddler.Screens.LayoutTest do
         %{"type" => "button", "key" => "plan_next", "label" => "Next", "outcome" => "next"}
       ]
 
-      {:ok, answer} = Journey.present(document(elements), {:screen, "account"}, root(%{}))
+      {:ok, answer} = Journey.present(document(elements), tree_status(), root(%{}))
 
       assert [
                %{
@@ -588,13 +592,18 @@ defmodule Riddler.Screens.LayoutTest do
         ]
       }
 
-      {:ok, answer} =
-        Journey.present(Document.admit(version_one), {:screen, "account"}, root(%{}))
+      {:ok, answer} = Journey.present(Document.admit(version_one), tree_status(), root(%{}))
 
       assert answer["screen"]["elements"] == [
                %{"type" => "text", "key" => "plan_note", "text" => "Pick a plan."},
                %{"type" => "group", "key" => "plan_card"}
              ]
+
+      # A group in a version 1 document is a type that version does not
+      # know, so a client naming no set is refused it, never handed its
+      # children.
+      assert Journey.present(Document.admit(version_one), {:screen, "account"}, root(%{})) ==
+               {:ok, %{"state" => "waiting", "reason" => "unsupported_elements"}}
     end
   end
 end

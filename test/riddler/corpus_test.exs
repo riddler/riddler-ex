@@ -51,6 +51,15 @@ defmodule Riddler.CorpusTest do
   @schemas [@document_schema, @case_schema, @presented_schema, @submit_schema, @finding_schema]
   @json_files @corpus_files ++ @schemas
 
+  # test/fixtures/present-0.9.0.json is a verbatim copy of
+  # corpus/journey/present.json at fde4a57, the commit tagged v0.9.0: every
+  # presentation case riddler 0.9.0 carried, none naming a set, each stating
+  # what 0.9.0 answered. Read here as a family of its own, so that a later
+  # edit to the live corpus cannot loosen what a client naming no set is
+  # handed for a document of that release's vocabulary.
+  @previous_present "test/fixtures/present-0.9.0.json"
+  @external_resource @previous_present
+
   for path <- @json_files do
     @external_resource path
   end
@@ -64,7 +73,7 @@ defmodule Riddler.CorpusTest do
     "corpus/screens/validate_screen.json" => 106,
     "corpus/screens/seal_secrets.json" => 15,
     "corpus/templates/render.json" => 74,
-    "corpus/journey/present.json" => 82,
+    "corpus/journey/present.json" => 99,
     "corpus/journey/put_context.json" => 8,
     "corpus/journey/decode_submit.json" => 22,
     "corpus/journey/from_data.json" => 18,
@@ -400,6 +409,21 @@ defmodule Riddler.CorpusTest do
     # bare done state and this test went red.
     test "every journey presentation case answers what the corpus states" do
       assert mismatches("corpus/journey/present.json") == []
+    end
+
+    # Sabotage: read naming no set as naming riddler.screens/2 in
+    # `Riddler.Journey`; the cases of a client naming no set were handed the
+    # tree and the journey presentation corpus went red, while this family
+    # stayed green, since no case of 0.9.0's vocabulary writes a container.
+    # And again with naming no set read as naming no type at all; every
+    # screen case of this family came back as the unsupported_elements
+    # refusal and this test went red.
+    test "every presentation case riddler 0.9.0 carried, its client naming no set, answers what 0.9.0 answered" do
+      previous = cases(@previous_present)
+
+      assert length(previous) == 80
+      refute Enum.any?(previous, &match?(%{"input" => %{"opts" => %{"supports" => _}}}, &1))
+      assert mismatches(@previous_present) == []
     end
 
     # Sabotage: made `Riddler.Journey.put_context/2` merge the new context into
