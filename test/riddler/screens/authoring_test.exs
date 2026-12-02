@@ -9,10 +9,57 @@ defmodule Riddler.Screens.AuthoringTest do
   use ExUnit.Case, async: true
 
   alias Riddler.Corpus
+  alias Riddler.Corpus.TestKinds.Library
   alias Riddler.Screens.Authoring
   alias Riddler.Screens.Checks
   alias Riddler.Screens.Document
   alias Riddler.Screens.Registry
+
+  # Sets a host might write, for the pair of a host's set: one whose kind's
+  # fragment carries a description, and four the pair cannot be written
+  # from.
+  defmodule SeatMap do
+    @moduledoc false
+    @behaviour Riddler.Screens.Type
+    @impl true
+    def fields, do: %{required: [], optional: []}
+    @impl true
+    def validate(_element), do: []
+  end
+
+  defmodule Described do
+    @moduledoc false
+    def name, do: "library.rooms/1"
+    def types, do: %{"seat_map" => SeatMap}
+    def schema("seat_map"), do: %{"description" => "A map of the reading room."}
+  end
+
+  defmodule NoSchema do
+    @moduledoc false
+    def name, do: "library.rooms/1"
+    def types, do: %{"seat_map" => SeatMap}
+  end
+
+  defmodule BadFragment do
+    @moduledoc false
+    def name, do: "library.rooms/1"
+    def types, do: %{"seat_map" => SeatMap}
+    def schema(_type), do: "a seat map"
+  end
+
+  defmodule Unanswered do
+    @moduledoc false
+    def name, do: "library.rooms/1"
+    def types, do: %{"seat_map" => SeatMap}
+    def schema("another_type"), do: %{}
+  end
+
+  defmodule Misnamed do
+    @moduledoc false
+    def name, do: "library rooms"
+    def types, do: %{"seat_map" => SeatMap}
+    def schema(_type), do: %{}
+  end
 
   @schema_path "priv/authoring/screen-authoring.schema.json"
   @instructions_path "priv/authoring/screen-elements.md"
@@ -211,6 +258,231 @@ defmodule Riddler.Screens.AuthoringTest do
     end
   end
 
+  describe "the pairs of the package's own sets" do
+    # Sabotage: changed one byte of
+    # priv/authoring/riddler.screens/1/screen-elements.md; drift reported it
+    # as differing and this test went red.
+    test "are committed as the registry gives them, beside the pair with no set" do
+      assert Authoring.core_sets() == ["riddler.screens/1", "riddler.screens/2"]
+
+      assert Enum.map(Authoring.package_files(), &elem(&1, 0)) ==
+               [@schema_path, @instructions_path] ++
+                 for(
+                   set <- Authoring.core_sets(),
+                   file <- ["screen-authoring.schema.json", "screen-elements.md"],
+                   do: "priv/authoring/#{set}/#{file}"
+                 )
+
+      assert Authoring.drift(File.cwd!(), Authoring.package_files()) == []
+    end
+
+    # Sabotage: made core/1 keep every registry type for each version and
+    # regenerated; riddler.screens/1 carried group and row and this test
+    # went red.
+    test "each schema enumerates the set's types alone, per version" do
+      held = %{"1" => Registry.types(1), "2" => Registry.types(2)}
+
+      for {set, number} <- [{"riddler.screens/1", "1"}, {"riddler.screens/2", "2"}],
+          version <- ["1", "2"] do
+        schema = Corpus.read("priv/authoring/#{set}/screen-authoring.schema.json")
+        element = schema["definitions"]["element_version_#{version}"]
+        types = Enum.filter(Registry.types(String.to_integer(version)), &(&1 in held[number]))
+
+        assert element["properties"]["type"]["enum"] == types
+        assert schema["title"] == "Screen document for authoring, #{set}"
+
+        branches = Enum.map(element["allOf"], & &1["if"]["properties"]["type"]["const"])
+        assert branches == types
+      end
+    end
+
+    # Sabotage: dropped the "row" test from typed/3, so every version 2
+    # element named weight, and regenerated; riddler.screens/1's version 2
+    # heading carried weight and this test went red.
+    test "a set without row names no weight, and riddler.screens/2 does" do
+      weight? = fn set ->
+        "priv/authoring/#{set}/screen-authoring.schema.json"
+        |> Corpus.read()
+        |> get_in(["definitions", "element_version_2", "allOf"])
+        |> Enum.map(&Map.has_key?(&1["then"]["properties"], "weight"))
+      end
+
+      refute Enum.any?(weight?.("riddler.screens/1"))
+      assert Enum.all?(weight?.("riddler.screens/2"))
+
+      refute File.read!("priv/authoring/riddler.screens/1/screen-elements.md") =~ "## row"
+      assert File.read!("priv/authoring/riddler.screens/2/screen-elements.md") =~ "## row\n"
+    end
+
+    # Sabotage: gave core/1 the kinds of the library's test set; the
+    # riddler.screens/1 files named branch_picker and this test went red.
+    test "no host's kind reaches a core set's files" do
+      for {path, contents} <- Authoring.package_files() do
+        refute contents =~ "branch_picker", "#{path} names a host's kind"
+      end
+    end
+
+    # Sabotage: made core/1 keep every registry type and regenerated;
+    # documents showing a group validated against riddler.screens/1 and this
+    # test went red.
+    test "riddler.screens/1 takes every accepted document showing only its types, and refuses group and row" do
+      schema =
+        "priv/authoring/riddler.screens/1/screen-authoring.schema.json"
+        |> Corpus.read()
+        |> ExJsonSchema.Schema.resolve()
+
+      accepted = for {name, doc} <- documents(), match?({:ok, _}, verdict(doc)), do: {name, doc}
+      {inside, outside} = Enum.split_with(accepted, fn {_name, doc} -> core_one?(doc) end)
+
+      refute inside == []
+      refute outside == []
+
+      assert for(
+               {name, doc} <- inside,
+               not ExJsonSchema.Validator.valid?(schema, drop_weight(read_fields(doc))),
+               do: name
+             ) == []
+
+      assert for(
+               {name, doc} <- outside,
+               ExJsonSchema.Validator.valid?(schema, read_fields(doc)),
+               do: name
+             ) == []
+    end
+  end
+
+  describe "the pair of a host's set" do
+    setup do
+      [schema, instructions] = Authoring.set_files([Library])
+
+      %{
+        files: [schema, instructions],
+        schema: schema |> elem(1) |> JSON.decode!(),
+        instructions: elem(instructions, 1)
+      }
+    end
+
+    # Sabotage: wrote a host set's pair under the bare --into directory
+    # instead of one named for the set; the paths lost library.kinds/1 and
+    # this test went red.
+    test "is named for the set", %{files: files} do
+      assert Enum.map(files, &elem(&1, 0)) == [
+               "library.kinds/1/screen-authoring.schema.json",
+               "library.kinds/1/screen-elements.md"
+             ]
+    end
+
+    # Sabotage: dropped the kinds from host/1's types; branch_picker left the
+    # enum and this test went red.
+    test "enumerates the registry's types and the set's kinds, each kind its fragment",
+         %{schema: schema} do
+      for version <- [1, 2] do
+        element = schema["definitions"]["element_version_#{version}"]
+        types = Enum.sort(["branch_picker" | Registry.types(version)])
+        assert element["properties"]["type"]["enum"] == types
+
+        branches =
+          Map.new(element["allOf"], &{&1["if"]["properties"]["type"]["const"], &1["then"]})
+
+        assert branches["branch_picker"] == Library.schema("branch_picker")
+        assert Map.has_key?(branches["heading"]["properties"], "weight") == (version == 2)
+      end
+
+      assert schema["title"] == "Screen document for authoring, library.kinds/1"
+    end
+
+    # Sabotage: read the kind's fields without leaving out required and
+    # format; the kind's Optional line named them and this test went red.
+    test "lists a kind's fields as admission reads them", %{instructions: instructions} do
+      assert instructions =~ "# Screen elements: library.kinds/1\n"
+      assert instructions =~ "## branch_picker\n\nRequired: `label`.\nOptional: `region`.\n"
+      assert instructions =~ "## row\n"
+    end
+
+    # Sabotage: ignored the fragment's description in kind_section/3; the
+    # kind's section lost its sentence and this test went red.
+    test "takes a kind's sentence from its fragment's description" do
+      [_schema, {_path, instructions}] = Authoring.set_files([Described])
+      assert instructions =~ "## seat_map\n\nA map of the reading room.\n\nRequired: none.\n"
+    end
+
+    # Sabotage: made branch/4 answer a schema refusing every element for a
+    # kind; the document showing the kind was refused and this test went
+    # red.
+    test "validates a document showing the kind, as admission with the set accepts it",
+         %{schema: schema} do
+      schema = ExJsonSchema.Schema.resolve(schema)
+
+      doc = %{
+        "schema_version" => 2,
+        "screens" => [
+          %{
+            "key" => "branch",
+            "elements" => [
+              %{"type" => "branch_picker", "key" => "home_branch", "label" => "Your branch"},
+              %{"type" => "button", "key" => "next", "label" => "Next", "outcome" => "picked"}
+            ]
+          }
+        ]
+      }
+
+      assert {:ok, _} =
+               doc |> Document.admit(sets: [Library]) |> Document.validate(sets: [Library])
+
+      assert ExJsonSchema.Validator.valid?(schema, doc)
+
+      unknown =
+        put_in(doc, ["screens", Access.at(0), "elements", Access.at(0), "type"], "seat_map")
+
+      refute ExJsonSchema.Validator.valid?(schema, unknown)
+    end
+
+    # Sabotage: removed the schema/1 check from host/1; the set without it
+    # raised UndefinedFunctionError instead and this test went red. And
+    # again, removing the rescue from fragment!/2; the set whose schema/1
+    # has no clause for its type raised FunctionClauseError and this test
+    # went red.
+    test "a set the pair cannot be written from raises naming it" do
+      assert_raise ArgumentError,
+                   ~r/NoSchema is not a type set: it does not export schema\/1/,
+                   fn ->
+                     Authoring.set_files([NoSchema])
+                   end
+
+      assert_raise ArgumentError,
+                   ~r/BadFragment answers schema\("seat_map"\) with .*not a JSON Schema fragment/,
+                   fn ->
+                     Authoring.set_files([BadFragment])
+                   end
+
+      assert_raise ArgumentError, ~r/Misnamed is named "library rooms".*not of the shape/, fn ->
+        Authoring.set_files([Misnamed])
+      end
+
+      assert_raise ArgumentError, ~r/Unanswered answers no schema\("seat_map"\)/, fn ->
+        Authoring.set_files([Unanswered])
+      end
+    end
+  end
+
+  describe "the answers with no set named" do
+    # Sabotage: made files/0 answer the pair of riddler.screens/2; files/0
+    # no longer equalled the pair built from schema/0 and instructions/0 and
+    # this test went red.
+    test "are the pair at the top of priv/authoring, as before" do
+      assert Authoring.paths() == [@schema_path, @instructions_path]
+      assert Enum.map(Authoring.files(), &elem(&1, 0)) == Authoring.paths()
+      assert Authoring.files() == Enum.take(Authoring.package_files(), 2)
+
+      assert Authoring.files() == [
+               {@schema_path, Corpus.canonical(Authoring.schema())},
+               {@instructions_path, Authoring.instructions()}
+             ]
+
+      assert Authoring.schema()["title"] == "Screen document for authoring"
+    end
+  end
+
   describe "the transport schema" do
     # Sabotage: added an enum to the transport schema's element type; this
     # test went red.
@@ -294,6 +566,28 @@ defmodule Riddler.Screens.AuthoringTest do
       assert passing == []
     end
   end
+
+  # Whether every element of a document, at any depth, is of a type of
+  # riddler.screens/1.
+  defp core_one?(doc) do
+    doc["screens"] |> Enum.flat_map(&element_types/1) |> Enum.all?(&(&1 in Registry.types(1)))
+  end
+
+  defp element_types(%{} = map) do
+    own = if is_binary(map["type"]), do: [map["type"]], else: []
+    children = for key <- ["elements", "nodes"], is_list(map[key]), child <- map[key], do: child
+    own ++ Enum.flat_map(children, &element_types/1)
+  end
+
+  defp element_types(_other), do: []
+
+  # A document showing no row has no row's child, so admission drops every
+  # weight it carries.
+  defp drop_weight(%{} = map),
+    do: map |> Map.delete("weight") |> Map.new(fn {k, v} -> {k, drop_weight(v)} end)
+
+  defp drop_weight(list) when is_list(list), do: Enum.map(list, &drop_weight/1)
+  defp drop_weight(other), do: other
 
   # A decoded document with every field admit/1 carries nowhere removed: on
   # the envelope, a screen, an element, an option and a check, the fields it

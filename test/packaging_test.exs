@@ -79,6 +79,17 @@ defmodule Riddler.PackagingTest do
         assert file in packaged, "#{file} is not in the package tarball"
       end
     end
+
+    # Sabotage: replaced "priv/authoring" in mix.exs's package files: list
+    # with the two top-level authoring files; the core sets' pairs were
+    # named as missing and this test went red.
+    test "covers the core sets' authoring pairs" do
+      packaged = packaged_files()
+
+      for {file, _contents} <- Authoring.package_files() do
+        assert file in packaged, "#{file} is not in the package tarball"
+      end
+    end
   end
 
   # The `files:` list mixes whole directories with single paths, and Hex takes a
