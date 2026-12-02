@@ -31,4 +31,46 @@ defmodule Riddler.Encoding do
 
   defp key(key) when is_atom(key), do: Atom.to_string(key)
   defp key(key), do: key
+
+  # The canonical byte form of a value in the data form: keys sorted, two
+  # spaces of indent, one trailing newline, each scalar as the JSON library
+  # writes it. `Riddler.Corpus.canonical/1` is this function, so the bytes a
+  # corpus file is held to and the bytes a presented screen's hash is taken
+  # over are written by one function rather than two.
+  @doc false
+  @spec canonical(term()) :: String.t()
+  def canonical(value), do: IO.iodata_to_binary([layout(value, ""), "\n"])
+
+  defp layout(map, _indent) when map_size(map) == 0, do: "{}"
+
+  defp layout(map, indent) when is_map(map) do
+    inner = indent <> "  "
+
+    entries =
+      map
+      |> Map.keys()
+      |> Enum.sort()
+      |> Enum.map_intersperse(",\n", fn key ->
+        [inner, JSON.encode!(key), ": ", layout(Map.fetch!(map, key), inner)]
+      end)
+
+    ["{\n", entries, "\n", indent, "}"]
+  end
+
+  defp layout([], _indent), do: "[]"
+
+  defp layout(list, indent) when is_list(list) do
+    inner = indent <> "  "
+    entries = Enum.map_intersperse(list, ",\n", fn value -> [inner, layout(value, inner)] end)
+
+    ["[\n", entries, "\n", indent, "]"]
+  end
+
+  defp layout(value, _indent), do: JSON.encode!(value)
+
+  # The hash of a value in the data form: the SHA-256 digest of its
+  # canonical byte form, as 64 lowercase hexadecimal digits.
+  @doc false
+  @spec hash(term()) :: String.t()
+  def hash(value), do: :sha256 |> :crypto.hash(canonical(value)) |> Base.encode16(case: :lower)
 end

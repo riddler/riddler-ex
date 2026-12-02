@@ -33,6 +33,9 @@
           ]
         },
         "properties": {
+          "hash": {
+            "$ref": "#/definitions/hash"
+          },
           "moves": {
             "$ref": "#/definitions/moves"
           },
@@ -76,6 +79,11 @@
             {
               "required": [
                 "result"
+              ]
+            },
+            {
+              "required": [
+                "hash"
               ]
             }
           ]
@@ -125,6 +133,11 @@
             {
               "required": [
                 "retry_after_ms"
+              ]
+            },
+            {
+              "required": [
+                "hash"
               ]
             }
           ]
@@ -846,6 +859,11 @@
         "type"
       ],
       "type": "object"
+    },
+    "hash": {
+      "description": "The SHA-256 digest of the screen answer as fitted, with its own hash left out, written in the canonical form every corpus file is held to (keys sorted, two spaces of indent, one trailing newline), as 64 lowercase hexadecimal digits. It covers every other member of the answer, so a client holding a screen can tell from it whether a later answer hands it the same screen. A screen state carries it only when the client named a set; a screen state for a client that named none carries no hash, as riddler 0.9.0's did not, and a waiting or done state never does.",
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
     },
     "moves": {
       "description": "What a client may submit from the screen. A client reads it here and never derives it from the elements.",

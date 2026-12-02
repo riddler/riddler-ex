@@ -3223,3 +3223,280 @@ record's: `responses`, `context`, `outcome`, `writes`, `elements`,
   for.
 - The transport, identity for the anonymous visitor and streaming, as the
   amendments above leave them.
+
+---
+
+## Amendment, 2026-12-01: a presented screen carries a `hash` of itself for a client that names a set
+
+Status: proposed
+
+Recorded 2026-12-01, bead rd-jpyp. That a presented screen carries a hash,
+and nothing else is added for it, was ruled by the operator, 2026-11-30, in
+these words: "A hash on a presented screen in core and a nullable hash field
+on JourneyScreen, nothing else; the 'unchanged' short answer is seeded until
+a client uses it". That the hash is carried only by a screen answer to a
+client that names a set was ruled by the operator, 2026-12-02, in these
+words: "Put the hash only on a screen answer to a client that names a set; a
+no-set answer stays 0.9.0's byte for byte". The member's name is the first
+ruling's word. The rest - which members of the answer the hash covers, its
+encoding and its textual form, that it is taken after fitting, what naming
+a set means here, and the schema's property - is this entry's own, written
+2026-12-01 at `proposed` and revised 2026-12-02 for the second ruling.
+
+Every cite below of the package as it stands is read at `33a63b8`. The code
+half lands in the same request as this entry; nothing below is citable from
+`lib/`, `priv/` or `corpus/` until it is on `main`, so what it adds is
+described here, not cited.
+
+### What the record now decides
+
+**A screen answer to a client that names a set carries `"hash"`.** The
+amendment above of 2026-11-18 answers which keys a screen answer carries
+with `"state"`, `"screen"` and `"moves"`, and the amendment above of
+2026-11-23 adds `"progress"` where the host supplied it. This entry answers
+that call another way for a client that names a set: its screen answer
+carries one more key at its root, `"hash"`, beside `"screen"` and
+`"moves"`. A client names a set when the screen status's options carry a
+`"supports"` that is a non-empty list of strings, as the amendment above of
+this date headed "named type sets, the sets a client supports, and the
+answer fitted to them" reads them (the private `supports/1` in
+`lib/riddler/journey.ex` at `33a63b8`); `fit/2` reads its own `opts` the
+same way.
+
+**A screen answer to a client that names no set is unchanged.** `{:screen,
+key}`, options with no `"supports"`, and a `"supports"` that is an empty
+list name no set, and the screen answer to them carries no `"hash"` key at
+all, not even a null one. The amendment above of this date says that a
+document of riddler 0.9.0's vocabulary, presented to a caller that names no
+set, answers byte for byte as riddler 0.9.0 answered it; that sentence
+stands as written. The reason is the second ruling's: a client built
+against riddler 0.9.0 names no set, and it is handed exactly what it was
+handed before. A client that names a set is a client written against this
+release, and it is the one that can use the hash.
+
+**The hash covers the whole answer as fitted, its own key aside.** It is
+taken over the screen answer as the client is handed it: after the screen is
+resolved, after `"moves"` and `"progress"` are put on it, and after it is
+fitted to the client's sets by the three answers of the amendment above of
+this date. It covers every other member the answer carries: `"state"`,
+`"screen"` with its `"key"`, `"title"`, `"elements"` and `"diagnostics"`,
+`"moves"` and, where present, `"progress"`. Every one is covered because a
+client is built to read every one: a changed element, a changed outcome, a
+`"back"` turned on or a step moved on is a screen the client draws
+differently, and a client that holds a screen tells from the hash alone
+whether a later answer hands it the same one. The diagnostics are covered
+too, since they ride inside `"screen"` and a client is handed them with it.
+Two clients naming different sets may be handed different hashes for one
+step, since each is handed a different answer.
+
+**The hash is the SHA-256 digest of a canonical form, in lowercase
+hexadecimal.** The answer, with its `"hash"` removed, is written in the
+canonical byte form `Riddler.Corpus.canonical/1` writes at `33a63b8`
+(`lib/riddler/corpus.ex`), the form every corpus file and every schema
+under `priv/schemas/` is held to. In that form an object's members are
+written in ascending order of their keys' bytes, each on a line of its own
+as the key, a colon, a space and the value, indented two spaces deeper than
+the object that holds it; a list's items are written one to a line the same
+way; every such line but the last of its object or list ends in a comma; an
+empty object is `{}` and an empty list `[]`; and the whole ends in one
+newline. A string, a number, `true`, `false` and `null` are written as the
+JSON encoder Elixir ships writes them: a string in UTF-8 with `"`, `\` and
+each character below U+0020 escaped and no other, an integer in decimal,
+and a float in the shortest form that reads back as itself, a whole one
+with `.0`. The SHA-256 digest of those bytes, written as 64 lowercase
+hexadecimal digits with no prefix, is the hash. No term encoding is hashed:
+the order an Elixir map holds its keys in is not a contract, and the
+canonical form's order is. The code half moves the layout into the package's
+one encoder module, so the corpus and the hash are written by one function.
+
+**The hash depends on the answer and on nothing else.** It reads no clock,
+no process, no counter and nothing of the root the answer does not carry,
+so the same document, status and root presented again answer the same hash,
+on any call and in any process. A secret question's element carries
+`"held"` and none of its response, as the record decides, so no secret
+reaches the hash.
+
+**Only a screen answer carries it.** A waiting answer and a done answer
+carry no `"hash"`, the `unsupported_elements` refusal of the amendment above
+of this date included, since none of them hands a client a screen to hold.
+
+**`fit/2` takes the hash again over what it keeps.** The amendment above of
+this date says that `fit/2` answers a screen answer every type of which is
+supported as it is. This entry answers that call another way: where `opts`
+names a set, a screen answer `fit/2` keeps, flattened or not, carries the
+hash of what it keeps, taken as above; where `opts` names none, it carries
+no `"hash"`. Either way a `"hash"` it was handed with is never read and
+never kept. So an answer fitted by a transport and the answer `present/3`
+gives for the same sets carry the same hash or the same absence of one, a
+flattened screen never carries the hash of the tree it came from, and
+fitting an answer twice still answers what fitting it once does.
+
+**The hash is the same whichever transport carries it.** It is taken in this
+package, by `present/3` and by `fit/2`, and nowhere else. A transport hands
+a client the answer one of them, or a host's `present/2`, gave, as the
+amendment above of this date says, and takes no hash of its own, so one
+answer carries one hash whether it reaches the client through a LiveView
+or over GraphQL. How a transport puts the hash on its own wire is that
+transport's record's to decide.
+
+**The presented answer's schema names it.** `presented-answer.schema.json`
+(at `33a63b8`) gains a definition `hash`, a string matching
+`^[0-9a-f]{64}$`, described as the digest above and as carried only for a
+client that named a set; the screen state's properties gain `hash`,
+referring to it, and its `required` stays `"screen"` and `"moves"`, so a
+screen answer without it validates as before. The waiting state and the
+done state each list `hash` among the keys they may not carry. Because no
+schema forbids a key it does not name, as the amendment above of 2026-11-18
+decides, a screen answer carrying the key validates against an earlier
+release's schema too, and a client built to that schema meets an unknown
+key it may ignore.
+
+**The corpus pins it, and its absence.** Every presentation case whose
+stated answer is a screen answer to a client that names a set states its
+hash, so a second runtime is held to the same digest of the same canonical
+form; every screen case whose client names no set states no hash, so a
+second runtime is held to leaving it off. The cases riddler 0.9.0 carried,
+held as a family of their own for a caller that names no set, are
+unchanged and still compared byte for byte.
+
+### Typespecs
+
+A contract for the code half, as the record's own typespecs are. Elixir's
+typespecs cannot name a literal string key, so the keys are in the
+comments.
+
+```elixir
+# Riddler.Journey
+@typedoc """
+"state" => "screen" | "waiting" | "done"; only when "state" is "screen",
+"screen" => screen() and "moves" => moves(); only where the client named a
+set, "hash" => String.t(); and, only where the host supplied it,
+"progress" => %{"step" => pos_integer(), "of" => pos_integer()}; only on a
+waiting answer, and each only where the host supplied it, "reason" =>
+String.t() and "retry_after_ms" => non_neg_integer(); and only on a done
+answer, and only where the host supplied it, "result" => map().
+"""
+@type answer :: %{
+        required(String.t()) => String.t() | non_neg_integer() | screen() | moves() | map()
+      }
+```
+
+`present/3`'s and `fit/2`'s specs are unchanged. Every other type in the
+record and its amendments is unchanged.
+
+### Worked examples
+
+Patron registration, a screen holding one button, presented to a client
+that names the first core set, `present(document, {:screen,
+"patron_details", %{"supports" => ["riddler.screens/1"]}}, %{})`:
+
+```elixir
+#=> {:ok,
+#    %{
+#      "state" => "screen",
+#      "screen" => %{
+#        "key" => "patron_details",
+#        "title" => "Get your library card",
+#        "elements" => [
+#          %{"type" => "button", "key" => "details_next",
+#            "label" => "Continue", "outcome" => "details_submitted"}
+#        ],
+#        "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
+#      },
+#      "moves" => %{"outcomes" => ["details_submitted"], "back" => false},
+#      "hash" => "36a37ffc8638e2b2332704218ea1790820fb938b0938cf19adbd029206dd6192"
+#    }}
+```
+
+The hash is the digest of these bytes, the answer above without its
+`"hash"` in the canonical form:
+
+```json
+{
+  "moves": {
+    "back": false,
+    "outcomes": [
+      "details_submitted"
+    ]
+  },
+  "screen": {
+    "diagnostics": {
+      "missing_variables": [],
+      "undecidable_conditions": []
+    },
+    "elements": [
+      {
+        "key": "details_next",
+        "label": "Continue",
+        "outcome": "details_submitted",
+        "type": "button"
+      }
+    ],
+    "key": "patron_details",
+    "title": "Get your library card"
+  },
+  "state": "screen"
+}
+```
+
+followed by one newline. Presented again, the answer and its hash are the
+same. Presented with `"back"` true beside the same `"supports"`, `"moves"`
+carries `"back"` `true` and the hash is another. Presented to a client that
+names no set, `present(document, {:screen, "patron_details"}, %{})`, the
+answer is the one above without its `"hash"` line, byte for byte what
+riddler 0.9.0 answered. The answer for `:waiting`, and the
+`unsupported_elements` refusal for a client naming only a set the package
+does not know, carry no `"hash"`.
+
+The screen `"patron_name"` of the amendment above of this date carries one
+hash in its tree, presented to a client naming `riddler.screens/2`, and
+another flattened, presented to a client naming `riddler.screens/1`;
+`fit/2` of the tree answer with `riddler.screens/1` named answers the
+flattened answer with the flattened answer's hash, and with no set named
+answers it with no hash.
+
+### Why an amendment and not a note
+
+`docs/adr/README.md` states the test: an entry is an Amendment where "the rule
+stated above answers a call one way, and this entry answers the same call
+another". It is the test the amendment above of 2026-11-24 headed "a
+presented screen's diagnostics may carry `undecidable_checks`" applies under
+the same heading: there Decision 3 and an amendment answered which lists a
+presented screen's diagnostics carry with two, and that entry answered it
+with a third. Here the amendments above answer which keys a screen answer
+carries with `"state"`, `"screen"`, `"moves"` and `"progress"`; this entry
+answers it, for a client that names a set, with one more key, `"hash"`. And
+`fit/2`, which answers a fully supported screen answer as it is, from this
+entry answers it with its hash taken again where a set is named.
+
+### What is unchanged
+
+The status shapes and the refusals they give, the screen as resolved and as
+fitted, `"moves"`, `"back"`, `"progress"`, the waiting answer and its
+`"reason"` and `"retry_after_ms"`, the `unsupported_elements` refusal, the
+done answer and its `"result"`, the submit and `decode_submit/1`,
+`put_context/2`, `Riddler.Journey.Access`, `Riddler.Journey.Host` and its
+callbacks, the scope, the diagnostics, a finding's wire form and every
+schema under `priv/schemas/` but the presented answer's are unchanged.
+Every member a screen answer carried before this entry is carried as
+before; for a client that names a set only `"hash"` is added beside them,
+and for a client that names none nothing is added, so its answer to a
+document of riddler 0.9.0's vocabulary is still riddler 0.9.0's byte for
+byte. `Riddler.Journey` gains no function and no argument. Decision 6
+stands: the hash is pure, and the package reads no clock, store or process
+to take it. The vocabulary is the record's: `responses`, `context`,
+`outcome`, `writes`, `elements`, `element_key`, and a question owns its
+`answer_options`.
+
+### What this does not decide
+
+- A short answer telling a client that the screen it holds is unchanged,
+  sent in place of the screen. The first ruling above leaves it seeded
+  until a client uses it; no such answer exists, and no state, key or
+  argument is added for it.
+- How a transport carries the hash on its own wire, and whether a client
+  sends it back; each transport's own record decides these.
+- How a client uses the hash: whether it keeps a screen it holds, re-renders
+  it, or keeps a draft across it, is the client's.
+- The transport, identity for the anonymous visitor and streaming, as the
+  amendments above leave them.
