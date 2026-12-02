@@ -10,6 +10,57 @@ fragment in [`changelog.d/`](https://github.com/riddler/riddler-ex/blob/v0.3.0/c
 into a version section at release. See that README for the format and for when a
 change warrants an entry at all.
 
+## [0.10.0] 2026-12-02
+
+A minor release that adds two containers and the sets of element types. A
+version 2 screen document may carry a `group` and a `row`; a client names the
+sets of element types it supports, `riddler.screens/1` or `riddler.screens/2`,
+and is handed a screen fitted to them; a host writes its own element types as a
+type set and passes it wherever it admits, resolves, validates or presents;
+`mix riddler.authoring` writes the authoring schema and the element
+instructions once more for each set; and a screen answer to a client that
+names a set carries a content hash. A document presented to a caller that
+names no set answers as riddler 0.9.0 answered it, except for the changes
+listed under Changed and Fixed.
+
+### Added
+
+- A version 2 screen document may carry two containers that survive resolution: `group`, a titled vertical run of elements with an optional `style` hint (`card` and `plain` offered), and `row`, its elements side by side with `align` (`start`, `center`, `end`, `stretch`) and `justify` (`start`, `center`, `end`, `space_between`) hints; a version 1 document refuses both as `document.unknown_type`.
+- A shown group or row is kept in the resolved screen, and in the answer `Riddler.Journey.present/3` gives to a caller whose sets hold `group` and `row`, where the document wrote it, carrying its shown `elements` (a caller naming no set is handed the flattened screen, as below); one with no shown child is absent, and a hidden one hides everything under it. The presented-answer schema enumerates both, and the authoring schema takes both in a version 2 document.
+- `validate/1` refuses a row that is a row's child (`document.row_in_row`), a group or row inside three or more others (`document.container_too_deep`), and a `weight` on an element that is not a row's child (`document.weight_outside_row`); an `align` or `justify` outside its set, or a row's child's `weight` that is not a number above zero, is `document.invalid_hint`. Admission carries `weight` onto a row's child alone and drops it elsewhere, as before.
+- `Riddler.Journey.present/3` reads `"supports"` in a screen status's options, the names of the sets of element types the client supports: `"riddler.screens/1"`, the eleven types riddler 0.9.0 presented, and `"riddler.screens/2"`, those and `group` and `row`. Naming no set, or an empty list, is naming `"riddler.screens/1"`; a name the package does not know adds no type; a `"supports"` that is not a list of strings is `{:error, :unknown_status}`.
+- A screen answer is fitted to the supported types: handed as is where every shown element's type is supported, or with every unsupported `group` and `row` replaced by its shown children in order, a titled group's title first presented as a `heading` under the group's key at the group's depth plus one, or, where an element of another unsupported type is shown, as `%{"state" => "waiting", "reason" => "unsupported_elements"}` with no retry.
+- `Riddler.Journey.fit/2` fits an answer a transport already holds to the sets a client named, over the package's own sets; fitting twice answers what fitting once does.
+- `Riddler.Journey.Host` gains an optional `present/2` callback, `present(journey, opts)` with the client's `"supports"` in `opts`, for a host that fits its own answers or routes the refusal to a fallback screen of its own; a host written against the four callbacks keeps compiling and working, and a transport fits its `present/1` answer with `fit/2`.
+- `mix riddler.authoring` writes the authoring schema and the element instructions once more for each of the package's own type sets, under `priv/authoring/riddler.screens/1/` and `priv/authoring/riddler.screens/2/`, each enumerating that set's types alone; the pair at the top of `priv/authoring/` is unchanged.
+- `mix riddler.authoring --set <module> --into <dir>`, run in a host's project, writes the same pair for each host type set under `<dir>/<set name>/`, enumerating the registry's types and the set's kinds, each kind described by the fragment its set's `schema/1` gives; `--check` reports a file that is missing or differs.
+- `Riddler.Screens.validate_screen/3,4` validates every question shown inside a `group` or a `row`, its checks evaluated and its response read by its key wherever it sits, and reads a pressed button's `validates` wherever the button sits; a document with no group and no row validates as before.
+- `document.duplicate_outcome` compares two buttons under one `group` or one `row`, a group that is a variant's candidate included; buttons in different arms of one `variant` stay exempt, and a document with no group and no row is refused or admitted as before.
+- The `"moves"` of a screen `Riddler.Journey.present/3` answers lists the outcome of every shown button inside a `group` or a `row`, depth-first in document order; a screen with no group and no row lists its outcomes as before.
+- A screen answer `Riddler.Journey.present/3` gives to a client that names a set (a screen status's options carrying a non-empty `"supports"`) carries `"hash"` at its root, beside `"screen"` and `"moves"`: the SHA-256 digest, as 64 lowercase hexadecimal digits, of the answer as fitted to the client's sets, its own `"hash"` left out, written in the canonical form every corpus file is held to (keys sorted, two spaces of indent, one trailing newline). It covers `"state"`, `"screen"` with its elements and diagnostics, `"moves"` and `"progress"`, so a client holding a screen can tell from the hash whether a later answer hands it the same one; presenting the same document, status and root again answers the same hash. A waiting or done answer, the `unsupported_elements` refusal included, carries none.
+- A screen answer to a client that names no set is unchanged: it carries no `"hash"` key, and a document of riddler 0.9.0's vocabulary is presented to such a client byte for byte as riddler 0.9.0 presented it.
+- `Riddler.Journey.fit/2` puts the same hash on a screen answer it keeps where `opts` names a set, taken over what it keeps, leaves it off where `opts` names none, and never keeps a hash it was handed with.
+- The presented-answer schema gains an optional `hash` property on a screen state, a string of 64 lowercase hexadecimal digits, and forbids it on a waiting or a done state.
+- `Riddler.Screens.TypeSet`, a behaviour for a host's own element types: a set module answering its name (`<host>.<name>/<n>`, its owner not `riddler`), its kinds (a map from the type name a document spells to a module implementing `Riddler.Screens.Type`) and a JSON Schema fragment per kind.
+- `Riddler.Screens.Document.admit/2` and `Riddler.Screens.Document.validate/2` take the host's sets under `:sets` in a keyword list: an element whose type is a kind of a passed set is admitted with the fields its module names, in a version 1 or a version 2 document, and validated by its module, as a leaf that is neither a question nor a button: an `elements`, `required` or `format` its module names is not one of its fields. With no set passed, a host's type is `document.unknown_type` as before.
+- `Riddler.Screens.resolve/3` and `Riddler.Screens.resolve_screen/4` take the same `:sets`; a host's kind resolves as any leaf does, its template fields rendered and its other fields carried.
+- `Riddler.Journey.present/3` reads the host's sets under `"sets"` in a screen status's options: a name in `"supports"` that is a passed set's name holds that set's kinds, and a host's kind the client's sets do not hold is never flattened away but answered with the `unsupported_elements` refusal. A `"sets"` that is not a list is `{:error, :unknown_status}`.
+- A set a call cannot read raises `ArgumentError` naming the set: among them a name out of shape, a set owned by `riddler`, a kind named like a registry type, and two passed sets sharing a name or a type name. Nothing is read from application configuration, a process or a global table.
+
+### Changed
+
+- A version 2 document that carries `weight` on an element that is not a row's child, which riddler 0.9.0 admitted with the field dropped, is now refused as `document.weight_outside_row`: remove the `weight`, or put the element in a row.
+- `Riddler.Screens.upgrade/1` of a version 1 document carrying `weight`, which version 1 admits with the field dropped, gives a document refused as `document.weight_outside_row`: remove the `weight` before upgrading, or put the element in a row after.
+- `Riddler.Screens.upgrade/1` of a version 1 document carrying an element of type `group` or `row`, refused there as `document.unknown_type`, gives a document refused as `document.other_version_spelling` where that element carries `nodes`, empty or not, and as `document.missing_field` (its `field` `elements`) where it carries none: rename or remove that element before upgrading.
+- A version 2 document that writes a `group` or a `row`, presented to a caller that names no set or only `"riddler.screens/1"`, is handed the flattened screen rather than the tree; name `"riddler.screens/2"` in `"supports"` to be handed the tree. A document of riddler 0.9.0's vocabulary, presented to a caller that names no set, answers exactly as riddler 0.9.0 answered it.
+- A `"supports"` key in a screen status's options, which riddler 0.9.0 did not read, is now read: one that is not a list of strings is `{:error, :unknown_status}`, and a list naming only sets the package does not know is answered with the `unsupported_elements` refusal for any screen that shows an element. A host that put a `"supports"` key in those options for its own use drops or renames it.
+- A document `Riddler.Screens.Document.validate/1` refuses, whose screen shows an element of a type no named set holds (a type the registry does not know, or, to a caller that names no set, a `group` or `row` in a version 1 document), is presented as the `unsupported_elements` refusal rather than as a screen carrying that element.
+- A `"sets"` key in a screen status's options, which riddler 0.9.0 did not read, is now read by `Riddler.Journey.present/3`: one that is not a list is `{:error, :unknown_status}`, and a list holding anything that is not a type set raises `ArgumentError`. A host that put a `"sets"` key in those options for its own use drops or renames it.
+
+### Fixed
+
+- An element's or a screen's `key`, and a check's `code`, that ends in a newline is refused at admit, as `document.invalid_key` and `document.invalid_check` respectively, as any other key or code out of its shape is. riddler 0.9.0 and earlier admitted such a key (and 0.9.0 such a code) and carried it as written, newline included. A document carrying one is now refused: remove the trailing newline from the key or the code. The authoring schema's key and code patterns refuse it too.
+
 ## [0.9.0] 2026-11-26
 
 A minor release that adds to the vocabulary. A screen may carry the display
