@@ -6730,7 +6730,7 @@ behaviour's name and callbacks, the option's spelling, what a host's kind
 may be, and what a call answers for a set it cannot read - is this entry's
 own, written 2026-12-01 at `proposed`.
 
-Every cite below of the package as it stands is read at `fe2020f`. The code
+Every cite below of the package as it stands is read at `8ccc751`. The code
 half is a separate request; nothing below is citable from `lib/`, `priv/` or
 `corpus/` until it lands, so what it adds is described here, not cited.
 
@@ -6739,7 +6739,7 @@ half is a separate request; nothing below is citable from `lib/`, `priv/` or
 **A host's kind is a type module, in a set module the host writes.** A kind
 is a module implementing `Riddler.Screens.Type`, `fields/0` and
 `validate/1`, as each of the registry's types does (the behaviour in
-`lib/riddler/screens/type.ex` at `fe2020f`). The host puts its kinds in a
+`lib/riddler/screens/type.ex` at `8ccc751`). The host puts its kinds in a
 set: a module implementing a new behaviour, `Riddler.Screens.TypeSet`, of
 three callbacks.
 
@@ -6758,29 +6758,36 @@ each call that admits, validates, resolves or presents one of its
 documents. `Riddler.Screens.Document.admit/1` and
 `Riddler.Screens.Document.validate/1` each gain a last argument, a keyword
 list whose `:sets` is a list of set modules, and its absence answers
-exactly as each answers at `fe2020f`; a function the code half finds reading
+exactly as each answers without this entry, the amendment above of this
+date headed "`group` and `row`, containers that survive resolution"
+included; a function the code half finds reading
 an element's type for resolution or for a screen's responses takes the sets
 the same way. `Riddler.Journey.present/3` takes them under `"sets"` in a
 screen status's options, as ADR-0005's companion amendment decides. At
-`fe2020f` the registry is read by admission and validation (the aliased
-`Registry` in `lib/riddler/screens/document.ex`), by the upgrade
-(`lib/riddler/screens/upgrade.ex`) and by the authoring schema
+`8ccc751` the registry is read by admission and validation (the aliased
+`Registry` in `lib/riddler/screens/document.ex`, `Registry.fetch/2` with
+the document's version), by the upgrade (`Registry.fetch(type, 1)` in
+`lib/riddler/screens/upgrade.ex`) and by the authoring schema
 (`lib/riddler/screens/authoring.ex`), and the same option reaches each
 public function that reads an element's type. The package knows a host's
 kind in a call because that call was passed its set, and in no other: it
 reads no application configuration, no process and no persistent or global
-table for one, and at `fe2020f` nothing under `lib/` reads any of them.
+table for one, and at `8ccc751` nothing under `lib/` reads any of them.
 
-**A type in no passed set is refused as today.** An element whose type is
-neither the registry's nor a type of a passed set is `document.unknown_type`
-(the private `node_findings/3` in `lib/riddler/screens/document.ex` at
-`fe2020f`), and what it carries is carried nowhere, as for any type the
-registry does not know. Its message names the registry's types and the
-passed sets'. A document validated with no set passed is answered as at
-`fe2020f`, finding for finding.
+**A type in no passed set is refused as without this entry.** An element
+whose type is neither one the registry knows for the document's version nor
+a type of a passed set is `document.unknown_type` (the private
+`node_findings/4` in `lib/riddler/screens/document.ex` at `8ccc751`), and
+what it carries is carried nowhere, as for any type the registry does not
+know. Its message names the types the registry knows for the document's
+version, `Registry.types(version)` at `8ccc751`, and the passed sets'
+types. A document validated with no set passed is answered as the package
+answers it without this entry, the amendment above of this date headed
+"`group` and `row`, containers that survive resolution" included, finding
+for finding.
 
 **The core registry stays closed.** The registry's `@types`
-(`lib/riddler/screens/registry.ex` at `fe2020f`) gains `group` and `row` by
+(`lib/riddler/screens/registry.ex` at `8ccc751`) holds `group` and `row` by
 the amendment above of this date and nothing by this one. No function adds
 a type to it, and a host's kind never enters it.
 
@@ -6789,13 +6796,13 @@ version 2 alike, admitted with the fields its module's `fields/0` names, as
 every type is. Everything an element needs that is not particular to its
 type - the key, the condition, the templates, the duplicate check - is done
 for a kind as for any element, as the moduledoc of `Riddler.Screens.Type`
-at `fe2020f` says of every type: a field of a kind named as one of the
+at `8ccc751` says of every type: a field of a kind named as one of the
 package's template fields is a template. A kind is a leaf: it holds no
 `elements` and is never transparent, so a client whose sets do not hold it
 is refused the screen and never handed its children. It is not a question
 and not a button: it asks the visitor nothing, and it raises no outcome,
 `"moves"` listing the outcomes of shown `button` elements (the private
-`outcomes/1` in `lib/riddler/journey.ex` at `fe2020f`). Presented, a shown
+`outcomes/1` in `lib/riddler/journey.ex` at `8ccc751`). Presented, a shown
 kind's element carries its admitted fields in data form, its templates
 rendered, as any element does.
 
@@ -6804,7 +6811,7 @@ is not of the shape, whose owner is `riddler`, which names a type the
 registry knows, or which shares its name or a type name with another set
 passed to the same call, makes the call raise `ArgumentError` naming the
 set. A set module is the host's code, passed beside its data, as a root
-that is not a map is refused by a guard at `fe2020f` (`present/3` in
+that is not a map is refused by a guard at `8ccc751` (`present/3` in
 `lib/riddler/journey.ex`); no document, context or response a visitor can
 produce raises.
 
@@ -6911,15 +6918,17 @@ A version 2 document with a screen showing one:
 
 `docs/adr/README.md` states the test: an entry is an Amendment where "the rule
 stated above answers a call one way, and this entry answers the same call
-another". At `fe2020f` an element whose type the registry does not know is
+another". At `8ccc751` an element whose type the registry does not know is
 `document.unknown_type` in every call; from this entry, a call passed a set
 holding that type admits it. Two functions gain an argument and the
 package gains a behaviour.
 
 ### What is unchanged
 
-A call passed no set admits, validates, resolves and presents as at
-`fe2020f`. The registry's types are the ones the amendment above of this
+A call passed no set admits, validates, resolves and presents as the
+package does without this entry, the amendment above of this date headed
+"`group` and `row`, containers that survive resolution" included. The
+registry's types are the ones the amendment above of this
 date gives it. Every element type, field, finding code and refusal stands;
 `document.unknown_type` keeps its code. A host's kind is never admitted by
 application configuration, a process or a global table. The runtime

@@ -2916,7 +2916,7 @@ a flattened container drops, the shape of `present/2`'s options, and the
 name and shape of the function a transport fits with - is this entry's own,
 written 2026-12-01 at `proposed`.
 
-Every cite below of the package as it stands is read at `fe2020f`. The code
+Every cite below of the package as it stands is read at `8ccc751`. The code
 half is a separate request; nothing below is citable from `lib/`, `priv/` or
 `corpus/` until it lands, so what it adds is described here, not cited.
 
@@ -2935,11 +2935,12 @@ names exactly the list below:
 | `riddler.screens/2` | the eleven of `riddler.screens/1`, and `group` and `row` |
 
 The eleven are the module attribute `@types` in
-`lib/riddler/screens/registry.ex` at `fe2020f`, unchanged since the commit
-tagged `v0.9.0`. `group` and `row` are the types ADR-0002's amendment of
-this date headed "`group` and `row`, containers that survive resolution"
-adds to the registry; the package reads `riddler.screens/2` from the release
-that carries that amendment's code half. A `variant` is in
+`lib/riddler/screens/registry.ex` at `fde4a57`, the commit tagged `v0.9.0`.
+`group` and `row` are the types ADR-0002's amendment of this date headed
+"`group` and `row`, containers that survive resolution" adds to the
+registry; at `8ccc751` its `@types` holds those eleven and `group` and
+`row`. The package reads `riddler.screens/2` from the release that carries
+that amendment's code half. A `variant` is in
 `riddler.screens/1` and never matters to a client: resolution replaces it
 with its winner or with nothing, so no presented screen carries one. A
 host's set is named by the host, `<host>.<name>/<n>` with `<host>` not
@@ -2956,7 +2957,7 @@ and are read as `["riddler.screens/1"]`. A name the package does not know -
 a core number it has no list for, or a host's set the call was not passed -
 holds no type: it is not refused, and it adds nothing. A `"supports"` that
 is not a list of strings is `{:error, :unknown_status}`, as an `opts` whose
-`"back"` is not a boolean is at `fe2020f` (the `present/3` doc). The host's
+`"back"` is not a boolean is at `8ccc751` (the `present/3` doc). The host's
 own sets arrive beside it under `"sets"`, a list of the set modules
 ADR-0002's companion amendment describes, and a `"sets"` that is not a list
 is `{:error, :unknown_status}` too. `:waiting`, `:done` and their forms take
@@ -2988,9 +2989,11 @@ never weighed.
 with a `"title"`, replaced, is replaced first by a heading and then by its
 children. The heading carries `"type"` `"heading"`; the group's `"key"`,
 which names nothing else once the group is gone, so every key stays unique;
-`"level"`, the number of groups and rows the group sat inside plus one, so 2
-for a group on the screen's own list and at most 4, ADR-0002's amendment of
-this date admitting three containers deep; and `"text"`, the title as
+`"level"`, the group's depth plus one, its depth counted as ADR-0002's
+amendment of this date headed "`group` and `row`, containers that survive
+resolution" counts it (the number of groups and rows it sits inside, plus
+one), so 2 for a group on the screen's own list and at most 4, that
+amendment admitting depth 3 at most; and `"text"`, the title as
 rendered. Nothing else of a replaced container reaches the answer: a group's
 `"style"`, a row's `"align"` and `"justify"`, its children's `"weight"` and
 the container's accessible fields are dropped. An untitled group and a row
@@ -3010,7 +3013,7 @@ answer, and carries what a waiting answer carries.
 **The refusal is a waiting answer the host may route.** `unsupported_elements`
 is a value of a waiting answer's `"reason"`, the first this package writes
 itself. The presented answer's schema types `"reason"` as a string
-(`priv/schemas/presented-answer.schema.json` at `fe2020f`), so no schema
+(`priv/schemas/presented-answer.schema.json` at `8ccc751`), so no schema
 changes. There is no `"retry_after_ms"`: asking again with the same sets
 answers the same. A host that would show the visitor something else, its
 own fallback screen, answers that in its place, through `present/2`.
@@ -3027,7 +3030,7 @@ opts}` status, with its own sets under `"sets"`, and may answer anything
 when the host exports it and hands its answer on as the host answered it.
 When the host does not export it, the transport calls `present/1`, as
 before, and fits the answer itself with `Riddler.Journey.fit/2`. The four
-callbacks `Riddler.Journey.Host` declares at `fe2020f`
+callbacks `Riddler.Journey.Host` declares at `8ccc751`
 (`lib/riddler/journey/host.ex`) are unchanged, so a host written for 0.9.0
 compiles and answers as before, and its clients get flattening from the
 transport.
@@ -3184,7 +3187,7 @@ end
 stated above answers a call one way, and this entry answers the same call
 another". The amendment above of this date answers `present(document,
 {:screen, "patron_name"}, root)` with a tree; this entry answers the same
-call with a flat list. `present/3` at `fe2020f` does not read a
+call with a flat list. `present/3` at `8ccc751` does not read a
 `"supports"` key in a screen status's options; from this entry it does. And
 `Riddler.Journey.Host` gains a callback.
 
@@ -3199,7 +3202,7 @@ The four callbacks of `Riddler.Journey.Host` are unchanged. A document of
 riddler 0.9.0's vocabulary presented to a caller that names no set answers
 as riddler 0.9.0 answered it. The one difference a host written for 0.9.0
 can meet is a `"supports"` or `"sets"` key it put in a screen status's
-options, which `present/3` did not read at `fe2020f` and reads from this
+options, which `present/3` did not read at `8ccc751` and reads from this
 entry. Decision 6 stands as the note above of 2026-11-26 reads it: fitting
 is pure, and the package reads a set from the call and from no store,
 process, application configuration or global table. The vocabulary is the
