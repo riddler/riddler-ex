@@ -8,4 +8,5 @@
 ### Changed
 
 - A version 2 document that writes a `group` or a `row`, presented to a caller that names no set or only `"riddler.screens/1"`, is handed the flattened screen rather than the tree; name `"riddler.screens/2"` in `"supports"` to be handed the tree. A document of riddler 0.9.0's vocabulary, presented to a caller that names no set, answers exactly as riddler 0.9.0 answered it.
+- A `"supports"` key in a screen status's options, which riddler 0.9.0 did not read, is now read: one that is not a list of strings is `{:error, :unknown_status}`, and a list naming only sets the package does not know is answered with the `unsupported_elements` refusal for any screen that shows an element. A host that put a `"supports"` key in those options for its own use drops or renames it.
 - A document `Riddler.Screens.Document.validate/1` refuses, whose screen shows an element of a type no named set holds (a type the registry does not know, or, to a caller that names no set, a `group` or `row` in a version 1 document), is presented as the `unsupported_elements` refusal rather than as a screen carrying that element.
