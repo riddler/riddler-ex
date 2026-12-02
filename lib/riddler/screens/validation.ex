@@ -7,8 +7,12 @@ defmodule Riddler.Screens.Validation do
   # `/4`; this module holds the checks behind them and is not part of the
   # package's surface. It is handed a screen that has already been resolved,
   # which is the whole of why the response checks can be this small: an element
-  # that is here is an element the visitor was shown, every container has already
-  # collapsed to its winner, and there is no condition left to consult.
+  # that is here is an element the visitor was shown, every variant has already
+  # collapsed to its winner, and there is no condition left to consult. A shown
+  # group or row survives resolution holding its shown children, so the
+  # questions and the buttons are read from the whole tree, depth-first in
+  # document order (`shown_elements/1`): a question inside a container is the
+  # same question, keyed by its `key`, wherever it sits.
   #
   # The one thing it is told about resolution rather than about the screen is
   # what resolution could not decide, which `undecidable_findings/2` turns into
@@ -71,12 +75,26 @@ defmodule Riddler.Screens.Validation do
       responses = root["responses"]
 
       case undecidable_findings(diagnostics, reading_root) ++
-             Enum.flat_map(screen.elements, &question_findings(&1, responses, reading_root)) do
+             Enum.flat_map(
+               shown_elements(screen),
+               &question_findings(&1, responses, reading_root)
+             ) do
         [] -> :ok
         findings -> {:error, findings}
       end
     end
   end
+
+  # Every element of the resolved screen that is not a group or a row, at any
+  # depth, depth-first in document order. A group or a row carries no response
+  # and no `validates`; its children are what the visitor answers and presses.
+  # On a screen holding no container this is the screen's own list, unchanged.
+  defp shown_elements(screen), do: Enum.flat_map(screen.elements, &leaves/1)
+
+  defp leaves(%{elements: children}) when is_list(children),
+    do: Enum.flat_map(children, &leaves/1)
+
+  defp leaves(element), do: [element]
 
   # -- what resolution could not decide ---------------------------------------
 
@@ -193,7 +211,7 @@ defmodule Riddler.Screens.Validation do
   defp opted_out?(_screen, nil), do: false
 
   defp opted_out?(screen, pressed_button_key) do
-    case Enum.find(screen.elements, &button?(&1, pressed_button_key)) do
+    case Enum.find(shown_elements(screen), &button?(&1, pressed_button_key)) do
       nil -> false
       button -> Map.get(button, :validates, true) == false
     end

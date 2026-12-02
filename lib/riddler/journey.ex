@@ -193,7 +193,8 @@ defmodule Riddler.Journey do
   Beside `"screen"` the answer carries `"moves"`, what a client may submit
   from that screen, so that a client reads it and never derives it from the
   elements. `"outcomes"` is the `outcome` of each button among the screen's
-  `"elements"`, in document order: a button a condition hid, or a candidate that
+  `"elements"` at any depth, in document order, depth-first through each
+  group and row: a button a condition hid, or a candidate that
   did not win its container, is not among them, and a screen that shows no
   button lists `[]`. No two buttons a screen can show together raise one
   outcome in a document `Riddler.Screens.Document.validate/1` accepts, so no
@@ -602,17 +603,26 @@ defmodule Riddler.Journey do
   defp put_progress(answer, progress), do: Map.put(answer, "progress", progress)
 
   # The outcome of each shown button, read from the resolved screen, where
-  # hidden elements are absent and every container is already its winner. Only
-  # a document `validate/1` refuses can carry a shown button whose outcome is
-  # not a string, or two shown buttons raising one outcome; for such a
-  # document each string outcome is listed once, at its first button, so the
-  # list stays what the presented answer's schema says it is.
+  # hidden elements are absent and every variant is already its winner. A
+  # shown group or row holds its shown children, so the buttons are read from
+  # the whole tree, depth-first in document order: a container's buttons are
+  # listed where the container stands. On a screen holding no container that
+  # is the screen's own list, as before. Only a document `validate/1` refuses
+  # can carry a shown button whose outcome is not a string, or two shown
+  # buttons raising one outcome; for such a document each string outcome is
+  # listed once, at its first button, so the list stays what the presented
+  # answer's schema says it is.
   defp outcomes(screen) do
-    for %{type: "button", outcome: outcome} <- screen.elements,
+    for %{type: "button", outcome: outcome} <- Enum.flat_map(screen.elements, &shown_tree/1),
         is_binary(outcome),
         uniq: true,
         do: outcome
   end
+
+  defp shown_tree(%{elements: children} = element) when is_list(children),
+    do: [element | Enum.flat_map(children, &shown_tree/1)]
+
+  defp shown_tree(element), do: [element]
 
   defp screen_data(screen, diagnostics) do
     screen

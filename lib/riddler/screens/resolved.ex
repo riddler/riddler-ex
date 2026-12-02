@@ -17,7 +17,9 @@ defmodule Riddler.Screens.Resolved do
 
   A resolved screen keeps its `key` and `title` and carries its elements in the
   order the document declared them, with the elements a condition hid absent
-  rather than flagged, every container collapsed to its winner, every template
+  rather than flagged, every variant collapsed to its winner, each shown
+  `group` and `row` kept where the document wrote it holding its shown
+  `elements`, every template
   field rendered to text, and no `condition` and no `checks` anywhere: an element that is present
   is an element that is shown. `writes` is carried through unchanged, because it is
   what the host applies when the visitor presses the button.
