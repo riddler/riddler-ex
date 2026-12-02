@@ -70,7 +70,7 @@ defmodule Riddler.CorpusTest do
   @case_counts %{
     "corpus/screens/admit.json" => 285,
     "corpus/screens/resolve.json" => 86,
-    "corpus/screens/validate_screen.json" => 106,
+    "corpus/screens/validate_screen.json" => 108,
     "corpus/screens/seal_secrets.json" => 15,
     "corpus/templates/render.json" => 74,
     "corpus/journey/present.json" => 106,

@@ -4872,6 +4872,84 @@
         "screen": "plan"
       },
       "name": "A check on a question inside a row is evaluated, and the one the root decides false is a finding"
+    },
+    {
+      "expected": {
+        "ok": true
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "home_branch",
+                  "label": "Your home branch",
+                  "required": true,
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        },
+        "responses": {
+          "home_branch": ""
+        },
+        "screen": "branch_choice",
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A host kind written as required is not a question, so a blank response to it raises nothing"
+    },
+    {
+      "expected": {
+        "ok": true
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "format": "email",
+                  "key": "home_branch",
+                  "label": "Your home branch",
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        },
+        "responses": {
+          "home_branch": "not an address"
+        },
+        "screen": "branch_choice",
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A host kind written with a format is not a question, so a response out of that format raises nothing"
     }
   ],
   "name": "Response validation: what a visitor's responses have to satisfy before a host accepts the screen"
