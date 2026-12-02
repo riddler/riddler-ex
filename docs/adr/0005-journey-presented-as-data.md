@@ -2706,7 +2706,7 @@ decides nothing.
 
 ## Amendment, 2026-12-01: a presented screen's elements are a tree
 
-Status: proposed
+Status: accepted (2026-12-02, riddler 0.10.0)
 
 Recorded 2026-12-01, bead rd-pnvr, the companion of ADR-0002's amendment of
 the same date headed "`group` and `row`, containers that survive
@@ -2887,7 +2887,7 @@ a question owns its `answer_options`.
 
 ## Amendment, 2026-12-01: named type sets, the sets a client supports, and the answer fitted to them
 
-Status: proposed
+Status: accepted (2026-12-02, riddler 0.10.0)
 
 Recorded 2026-12-01, bead rd-kw4i, the companion of ADR-0002's amendment of
 the same date headed "a host's own kinds, in a set the host writes and
@@ -3500,3 +3500,96 @@ to take it. The vocabulary is the record's: `responses`, `context`,
   it, or keeps a draft across it, is the client's.
 - The transport, identity for the anonymous visitor and streaming, as the
   amendments above leave them.
+
+---
+
+Noted 2026-12-02. The amendments above headed "a presented screen's elements
+are a tree" and "named type sets, the sets a client supports, and the answer
+fitted to them" move from `proposed` to `accepted`, each Status line flipped in
+place and nothing else in them reworded. The amendment above headed "a
+presented screen carries a `hash` of itself for a client that names a set"
+stays `proposed`, and this note does not touch it. The record's own Status
+stays accepted, and its row in `docs/adr/README.md` is unchanged. The flip was
+decided by the conductor under a standing consent, 2026-12-02. Each shipped in
+riddler 0.10.0, the commit tagged `v0.10.0` (`e3a656a`) and published on Hex,
+and each was re-verified at that commit, every cite re-located by anchor and
+every worked example run.
+
+**A presented screen's elements are a tree.** Its code half is `ddc8c4e` (the
+tree presented, and the presented answer's schema), `4701bf4` and `7199e37`
+(`weight` presented on a row's child alone) and `98a2830` (`"outcomes"` read
+depth-first). What was read:
+
+- `present/3` naming `riddler.screens/2` answers the worked example's tree as
+  written, beside the `"hash"` the amendment headed "a presented screen
+  carries a `hash` of itself for a client that names a set" adds.
+- `"outcomes"` lists buttons before a group, inside it, inside a row under it
+  and after it in document order; with `name_next` written inside
+  `name_card` the outcomes are the same. The worked submit decodes with
+  `decode_submit/1` as it did.
+- `priv/schemas/presented-answer.schema.json` enumerates `group` and `row`,
+  each requiring `"key"` and `"elements"`, a non-empty list of the schema's own
+  elements; a group's `"title"` and `"style"` are strings, a row's `"align"`
+  and `"justify"` each its set's members; `"weight"` is a number above zero on
+  any element, described as carried on a row's child only.
+- A no-set answer is held to riddler 0.9.0's by
+  `test/fixtures/present-0.9.0.json`, the presentation cases at `fde4a57`,
+  which `test/riddler/corpus_test.exs` compares byte for byte.
+
+**Named type sets, the sets a client supports, and the answer fitted to
+them.** Its code half is `2ed0499` (the sets read, the three answers, `fit/2`
+and the optional `present/2`) and `bc6b97f` (a host's sets under `"sets"`).
+What was read:
+
+- Named no set, `present/3` answers the flattened worked example exactly,
+  its heading at level 2 under `name_card`; `"supports" => []` answers the
+  same, and so does `fit/2` of the tree answer with `%{}`; fitting it twice
+  answers what fitting it once does.
+- A titled group at depth 3, flattened, is a level 4 heading; a group's
+  accessible label, a row's hints and a child's `weight` are dropped; a
+  missing variable in a replaced title is still reported; a flattened screen
+  answer keeps the `"progress"` supplied, and the refusal carries no
+  `"screen"`, `"moves"` or `"progress"` with them supplied.
+- A `"supports"` that is not a list, or a list holding a non-string, and a
+  `"sets"` that is not a list are `{:error, :unknown_status}`; `fit/2`
+  answers the same for such a `"supports"`, and a waiting answer as it is.
+- The library's kind answers each of its three bullets as written.
+- `Riddler.Journey.Host` declares `present/2` optional beside its four
+  callbacks, whose specs are unchanged since `fde4a57`.
+
+These sentences are read, not changed:
+
+- **The tree's worked example.** The tree amendment's worked example calls
+  `present(document, {:screen, "patron_name"}, root)` and shows the tree.
+  That call names no set, and the named-sets amendment, accepted the same day,
+  says by name that it answers the flattened screen, the tree being the answer
+  for a caller naming `riddler.screens/2`.
+- **No function and no argument.** The tree amendment says `Riddler.Journey`
+  gains none. That holds of it; the named-sets amendment adds `fit/2` and the
+  keys `"supports"` and `"sets"` of a screen status's options, and says so.
+- **The answer's `"reason"`.** The tree amendment counts it among what is
+  unchanged; the named-sets amendment gives it a value the package writes
+  itself, `unsupported_elements`, and says so.
+- **The hash.** The named-sets amendment says that a client naming
+  `riddler.screens/2` is handed the tree "as it shows it"; that
+  `"supports" => ["riddler.screens/1"]`, `"supports" => []` and
+  `"supports" => ["riddler.screens/1", "riddler.screens/9"]` each answer the
+  same; that `fit/2` answers a screen answer every type of which is supported
+  as it is; and that every schema under `priv/schemas/` is unchanged. From
+  `dce66db`, in riddler 0.10.0, a screen answer to a client naming a set,
+  `present/3`'s or `fit/2`'s, also carries `"hash"`, taken again by `fit/2`
+  over what it keeps, and `presented-answer.schema.json` gains an optional
+  `hash` (the private `supports/1` and the public `fit/2` in
+  `lib/riddler/journey.ex`). So the first and the third of those three
+  answers carry a hash and the second does not, each otherwise the same; a
+  tree answer fitted with a set named carries the hash of what it keeps. The
+  amendment headed "a presented screen carries a `hash` of itself for a
+  client that names a set" names each of these changes in its own text; its
+  Status stays `proposed`, and the code it names is on `main` and in the
+  release.
+- **Their own status.** Each amendment's opening paragraph calls its own part
+  written "at `proposed`". It was written so; it now reads accepted, by this
+  note.
+- **What is described and not cited.** Each says nothing it adds is citable
+  from `lib/`, `priv/` or `corpus/` until the code lands. All of it has
+  landed, at the commits above.

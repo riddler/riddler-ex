@@ -6222,7 +6222,7 @@ The notes above that read any of the four stand under the acceptance.
 
 ## Amendment, 2026-12-01: a key or a check's code that ends in a newline is not in its shape
 
-Status: proposed
+Status: accepted (2026-12-02, riddler 0.10.0)
 
 Recorded 2026-12-01, bead rd-duz0. That a key or a check's code ending in a
 newline is refused, where riddler 0.9.0 admitted one, was ruled by the
@@ -6292,7 +6292,7 @@ types no key or code pattern and is unchanged.
 
 ## Amendment, 2026-12-01: `group` and `row`, containers that survive resolution
 
-Status: proposed
+Status: accepted (2026-12-02, riddler 0.10.0)
 
 Recorded 2026-12-01, bead rd-pnvr. That the layout vocabulary is two
 container types, `group` and `row`, beside the `divider` already admitted,
@@ -6943,3 +6943,85 @@ a question owns its `answer_options`.
 - The first host's own kinds and documents.
 - What the authoring schema and its instructions write for a set's kinds,
   beyond reading each kind's fragment.
+
+---
+
+Noted 2026-12-02. The amendments above headed "a key or a check's code that
+ends in a newline is not in its shape" and "`group` and `row`, containers
+that survive resolution" move from `proposed` to `accepted`, each Status line
+flipped in place and nothing else in them reworded. The record's own Status
+stays accepted, and its row in `docs/adr/README.md` is unchanged. The flip
+was decided by the conductor under a standing consent, 2026-12-02. Each
+shipped in riddler 0.10.0, the commit tagged `v0.10.0` (`e3a656a`) and
+published on Hex, and each was re-verified at that commit, every cite
+re-located by anchor and every worked example run.
+
+**A key or a check's code that ends in a newline is not in its shape.** Its
+code half is `5b74d3a`: the module attributes `@key_shape` in
+`lib/riddler/screens/document.ex` and `@code_shape` in
+`lib/riddler/screens/checks.ex`, each ending in a lookahead that refuses a
+final newline. What was read:
+
+- `corpus/screens/admit.json` holds the two cases the amendment names, by
+  their names.
+- Every authoring schema the package ships writes those two sources as the
+  `pattern` of a key and of a check's `code`, through `key_pattern/0` and
+  `code_pattern/0`: the schema at the top of `priv/authoring/`, and from
+  `33a63b8` the schema for each of `riddler.screens/1` and
+  `riddler.screens/2` beside it.
+- `priv/schemas/screen-document.schema.json` types no key or code pattern.
+  It changed after this amendment for the amendment of this date headed
+  "`group` and `row`, containers that survive resolution" (`ddc8c4e`: a
+  description, and an untyped `weight`), and not for this one; "is
+  unchanged" is read as unchanged by this amendment.
+
+**`group` and `row`, containers that survive resolution.** Its code half is
+`ddc8c4e` (the two types, the closed sets, the admit constraints, resolution
+and the schemas); `7050be6`, `7199e37`, `4701bf4` and `8ccc751` (`weight`
+carried on a row's child alone, and what `upgrade/1` leaves refused); and
+`98a2830` (response validation, a pressed button's `validates`, the outcomes
+and `document.duplicate_outcome` read at every depth). What was read:
+
+- The worked screen is admitted, and `resolve_screen/3` answers it as written
+  for the root with `"age": 34`. With `"age": 9` the guardian group sits in
+  the variant's place; with no `"age"` the text wins and `guardian_group` is
+  in `undecidable_conditions`.
+- Every thing an author might write answers the finding listed, its `field`
+  and its `element_key`, the version 1 form answering `document.unknown_type`
+  on `name_card` and `guardian_group` and nothing under either.
+- A row inside a group inside a row is admitted; a chain of five containers
+  raises one `document.container_too_deep`, on the container at depth 4; a
+  group carrying `nodes` in a version 2 document is
+  `document.other_version_spelling`; a key repeated across two containers is
+  `document.duplicate_key`; a `weight` of `0` off a row's child is
+  `document.weight_outside_row` alone; a `weight` in a version 1 document is
+  dropped with no finding; a version 1 `group` is `document.unknown_type`, its
+  message naming the types version 1 knows.
+- An empty group is admitted and absent once resolved; a container whose
+  condition is undecidable is absent and reported under its own key; neither
+  a hidden container's templates nor an emptied container's title adds a
+  missing variable.
+- A question under a row is validated by `validate_screen/3`, and a button
+  under a group under a row is the pressed button `validate_screen/4` reads.
+- `@types` in `lib/riddler/screens/registry.ex` holds the eleven types and
+  `group` and `row`, the two read at version 2 only.
+
+These sentences are read, not changed:
+
+- **The upgrade.** The group-and-row amendment says "the upgrade task's two
+  changes stay the whole of what it does". `upgrade/1` still makes those two
+  changes and no other. From `4701bf4` and `8ccc751` its doc names the version
+  1 documents it leaves refused by another finding once upgraded, one
+  carrying a `weight` and one carrying a `group` or a `row`; that is this
+  amendment's rules read on the upgraded document, not a third change.
+- **A later entry.** The group-and-row amendment leaves to a later entry what
+  a client that does not know `group` or `row` is handed. ADR-0005's amendment
+  of 2026-12-01 headed "named type sets, the sets a client supports, and the
+  answer fitted to them", accepted the same day, is that entry.
+- **Their own status.** Each amendment's opening paragraph calls its own part
+  written "at `proposed`". It was written so; it now reads accepted, by this
+  note.
+- **What is described and not cited.** The group-and-row amendment says
+  nothing it adds is citable from `lib/`, `priv/` or `corpus/` until the code
+  lands, and the newline amendment cites its code half by anchor alone. All
+  of it has landed, at the commits above.
