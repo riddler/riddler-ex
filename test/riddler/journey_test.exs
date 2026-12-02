@@ -738,10 +738,15 @@ defmodule Riddler.JourneyTest do
     # Sabotage: made fit/2 read the core sets as riddler.screens/2 whatever
     # was named; every corpus case of a client naming no set came back as
     # the tree, not what present/3 answers, and this test went red.
+    #
+    # A case that admits its document with a host's type set is left out:
+    # fit/2 fits over the package's own sets alone, so a host whose documents
+    # carry its own kinds fits through present/3 with its sets passed.
     test "fits the tree a client naming riddler.screens/2 is handed to what present/3 answers for the corpus case's own sets" do
       fitted_cases =
         for %{"input" => %{"status" => "screen"} = input, "expected" => expected} <-
               Riddler.Corpus.cases("corpus/journey/present.json"),
+            not Map.has_key?(input, "sets"),
             not Map.has_key?(expected, "error") do
           opts = Map.get(input, "opts", %{})
           document = Document.admit(input["document"])

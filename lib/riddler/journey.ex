@@ -30,9 +30,10 @@ defmodule Riddler.Journey do
       `result` is what the host has to show for it.
 
   A screen status's `opts` may also name the sets of element types the
-  client the answer is for supports, under `"supports"`; the answer is then
-  fitted to them, as `present/3` describes, and `fit/2` fits an answer a
-  transport already holds the same way.
+  client the answer is for supports, under `"supports"`, and carry the
+  host's own type sets under `"sets"`; the answer is then fitted to them, as
+  `present/3` describes, and `fit/2` fits an answer a transport already
+  holds the same way, over the package's own sets.
 
   `present/3` answers a string-keyed map whose `"state"` is `"screen"`,
   `"waiting"` or `"done"`, with `"screen"` and `"moves"` beside it exactly
@@ -110,6 +111,7 @@ defmodule Riddler.Journey do
   alias Riddler.Screens
   alias Riddler.Screens.Document
   alias Riddler.Screens.Registry
+  alias Riddler.Screens.TypeSet
 
   @submit_keys ["screen", "outcome", "responses"]
 
@@ -141,7 +143,8 @@ defmodule Riddler.Journey do
   Optionally `"back"` => `t:boolean/0`, `"progress"` => `%{"step" =>
   t:pos_integer/0, "of" => t:pos_integer/0}` and `"supports"` =>
   `[t:String.t/0]`, the names of the sets of element types the client
-  supports. Other keys are not read.
+  supports, and `"sets"` => `[t:module/0]`, the host's own type sets, as
+  `Riddler.Screens.TypeSet` describes. Other keys are not read.
   """
   @type screen_opts :: map()
 
@@ -224,8 +227,8 @@ defmodule Riddler.Journey do
   outcome is listed twice. `"back"` is `true` exactly when the host passed
   `{:screen, key, opts}` with `"back"` true in `opts`, and `false`
   otherwise. `opts` is a string-keyed map; a key it carries beside `"back"`,
-  `"progress"` and `"supports"` is not read and nothing of it reaches the
-  answer, so `{:screen, key, %{}}` answers exactly what `{:screen, key}`
+  `"progress"`, `"supports"` and `"sets"` is not read and nothing of it
+  reaches the answer, so `{:screen, key, %{}}` answers exactly what `{:screen, key}`
   answers.
 
   Beside `"moves"` the answer carries `"progress"`, `%{"step" => n, "of" =>
@@ -252,6 +255,15 @@ defmodule Riddler.Journey do
   nothing. A `"supports"` that is not a list of strings is `{:error,
   :unknown_status}`.
 
+  A host whose documents carry its own kinds passes its type sets, the
+  modules `Riddler.Screens.TypeSet` describes, under `"sets"`, a list, as
+  it passes them to admit and resolve the document; a name in `"supports"`
+  that is one of those sets' names holds that set's kinds, and a host's set
+  the call was not passed holds no type here. Absent, no set is passed. A
+  `"sets"` that is not a list is `{:error, :unknown_status}`, and a list
+  holding a set the call cannot read raises `ArgumentError`, as that
+  module says.
+
   The supported types are those of every set named. The answer is one of
   three:
 
@@ -265,7 +277,8 @@ defmodule Riddler.Journey do
       `"progress"`: asking again with the same sets answers the same.
 
   `group` and `row` are the only types replaced by their children; an element
-  of any other type the sets do not hold is the third answer. A replaced group
+  of any other type the sets do not hold, a host's kind included, is the
+  third answer. A replaced group
   that carries a `"title"` is replaced first by a `heading` whose `"key"` is
   the group's, whose `"level"` is the group's depth plus one (its depth being
   the number of groups and rows it sits inside, plus one, so 2 for a group on
@@ -316,7 +329,8 @@ defmodule Riddler.Journey do
   three is `{:error, :unknown_status}`, so a host that builds its status from
   its own data is told rather than handed an exception. So is `{:screen,
   key, opts}` whose `opts` is not a map (a struct included), whose `"back"`
-  is not a boolean, whose `"supports"` is not a list of strings, or whose
+  is not a boolean, whose `"supports"` is not a list of strings, whose
+  `"sets"` is not a list, or whose
   `"progress"` is not a map (a struct included),
   lacks `"step"` or `"of"`, or carries one that is not an integer or is
   below 1, or a `"step"` above `"of"`, whatever `key` names. So is `{:waiting,
@@ -401,13 +415,14 @@ defmodule Riddler.Journey do
   @spec present(Document.t(), term(), root()) ::
           {:ok, answer()} | {:error, :no_such_screen} | {:error, :unknown_status}
   def present(%Document{} = document, {:screen, key}, root) when is_map(root),
-    do: present_screen(document, key, false, nil, @no_set_named, root)
+    do: present_screen(document, key, false, nil, @no_set_named, TypeSet.read!([]), root)
 
   def present(%Document{} = document, {:screen, key, opts}, root) when is_map(root) do
     with {:ok, back} <- back(opts),
          {:ok, progress} <- progress(opts),
-         {:ok, supports} <- supports(opts) do
-      present_screen(document, key, back, progress, supports, root)
+         {:ok, supports} <- supports(opts),
+         {:ok, sets} <- sets(opts) do
+      present_screen(document, key, back, progress, supports, TypeSet.read!(sets), root)
     else
       :error -> {:error, :unknown_status}
     end
@@ -487,7 +502,7 @@ defmodule Riddler.Journey do
   @spec fit(answer(), map()) :: {:ok, answer()} | {:error, :unknown_status}
   def fit(answer, opts) when is_map(opts) and not is_struct(opts) do
     case supports(opts) do
-      {:ok, supports} -> {:ok, fit_answer(answer, supported_types(supports))}
+      {:ok, supports} -> {:ok, fit_answer(answer, supported_types(supports, TypeSet.read!([])))}
       :error -> {:error, :unknown_status}
     end
   end
@@ -689,7 +704,7 @@ defmodule Riddler.Journey do
   defp waiting_value?("reason", value), do: is_binary(value)
   defp waiting_value?("retry_after_ms", value), do: is_integer(value) and value >= 0
 
-  defp present_screen(document, key, back, progress, supports, root) do
+  defp present_screen(document, key, back, progress, supports, sets, root) do
     case Screens.resolve_screen(document, key, root) do
       {:ok, screen, diagnostics} ->
         answer = %{
@@ -698,7 +713,7 @@ defmodule Riddler.Journey do
           "moves" => %{"outcomes" => outcomes(screen), "back" => back}
         }
 
-        {:ok, answer |> put_progress(progress) |> fit_answer(supported_types(supports))}
+        {:ok, answer |> put_progress(progress) |> fit_answer(supported_types(supports, sets))}
 
       {:error, :no_such_screen} = no_such_screen ->
         no_such_screen
@@ -753,14 +768,29 @@ defmodule Riddler.Journey do
     end
   end
 
+  # The screen options' sets, the host's own type sets, kept only where it is
+  # a list; absent, no set is passed. Anything else is `:error`, which
+  # `present/3` answers as a status outside the shapes. A list holding a set
+  # the call cannot read raises, as a set passed to any call does.
+  defp sets(opts) do
+    case Map.fetch(opts, "sets") do
+      {:ok, sets} when is_list(sets) -> {:ok, sets}
+      {:ok, _not_a_list} -> :error
+      :error -> {:ok, []}
+    end
+  end
+
   defp strings?([name | rest]) when is_binary(name), do: strings?(rest)
   defp strings?([]), do: true
   defp strings?(_names), do: false
 
-  # The union of the types of every named set the package knows. A name it
-  # does not know holds no type.
-  defp supported_types(names),
-    do: names |> Enum.flat_map(&Map.get(@core_sets, &1, [])) |> MapSet.new()
+  # The union of the types of every named set the package knows: its own,
+  # and the host's sets the call was passed. A name it does not know holds
+  # no type.
+  defp supported_types(names, sets) do
+    core = Enum.flat_map(names, &Map.get(@core_sets, &1, []))
+    MapSet.new(core ++ TypeSet.named_types(sets, names))
+  end
 
   # A presented answer fitted to the supported types: a screen answer whose
   # shown elements all have a supported type once every unsupported group

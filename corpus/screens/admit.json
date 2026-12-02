@@ -10787,6 +10787,334 @@
         }
       },
       "name": "Buttons in two arms of one variant inside a row raising the same outcome are not compared"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "home_branch",
+                  "label": "Your home branch",
+                  "region": "north",
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        },
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A host's own kind is admitted with no finding when the call is passed the set that holds it"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.unknown_type",
+            "element_key": "home_branch",
+            "field": "type"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "home_branch",
+                  "label": "Your home branch",
+                  "region": "north",
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        }
+      },
+      "name": "A host's own kind is an unknown type when the call is passed no set"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 1,
+          "screens": [
+            {
+              "key": "branch_choice",
+              "nodes": [
+                {
+                  "key": "home_branch",
+                  "label": "Your home branch",
+                  "region": "north",
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "title": "Your library"
+            }
+          ]
+        },
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A host's own kind is admitted in a version 1 document as in a version 2 one"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.missing_field",
+            "element_key": "home_branch",
+            "field": "label"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "home_branch",
+                  "region": "north",
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        },
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A host's own kind that lacks a field its module requires is refused for it"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.invalid_hint",
+            "element_key": "home_branch",
+            "field": "region"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "key": "home_branch",
+                  "label": "Your home branch",
+                  "region": 7,
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        },
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A host's own kind is refused by its module's own check"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": [
+          {
+            "code": "document.invalid_check",
+            "element_key": "home_branch",
+            "field": "checks"
+          }
+        ]
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "checks": [
+                    {
+                      "code": "check.branch.open",
+                      "condition": "true",
+                      "message": "Pick an open branch."
+                    }
+                  ],
+                  "key": "home_branch",
+                  "label": "Your home branch",
+                  "region": "north",
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        },
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A host's own kind is not a question, so checks on it are refused"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "key": "branch_photos",
+                      "type": "carousel"
+                    }
+                  ],
+                  "key": "home_branch",
+                  "label": "Your home branch",
+                  "region": "north",
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        },
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A host's own kind is a leaf, so elements written on it are not read"
+    },
+    {
+      "expected": {
+        "admitted": true,
+        "findings": []
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "elements": [
+                    {
+                      "key": "home_branch",
+                      "label": "Your home branch",
+                      "region": "north",
+                      "type": "branch_picker"
+                    }
+                  ],
+                  "key": "branch_card",
+                  "title": "Where to pick up",
+                  "type": "group"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        },
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A host's own kind inside a group is admitted with no finding"
     }
   ],
   "name": "Admission: what makes a value a screen document, and every reason a document is refused"

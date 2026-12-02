@@ -43,15 +43,17 @@ defmodule Riddler.Journey.Host do
   the names the client sent, `%{"supports" => names}`, or `%{}` when the
   client named none, where the host exports it, and hands its answer on as
   the host answered it. A host implementing `c:present/2` passes
-  `"supports"` on in the `opts` of its `{:screen, key, opts}` status, and may
-  answer anything `Riddler.Journey.present/3` answers in place of the
+  `"supports"` on in the `opts` of its `{:screen, key, opts}` status, with
+  its own type sets under `"sets"` where its documents carry its own kinds
+  (`Riddler.Screens.TypeSet`), and may answer anything `Riddler.Journey.present/3` answers in place of the
   refusal, its own fallback screen included.
 
   Where the host does not export `c:present/2`, the renderer or transport
   calls `c:present/1`, as before, and fits the answer itself with
   `Riddler.Journey.fit/2`, which knows the package's own sets alone. So a
   host written against the four callbacks keeps working, and its clients are
-  handed flattened screens. Which call fits the answers of `c:start/2`,
+  handed flattened screens. A host whose documents carry its own kinds
+  exports `c:present/2`: a transport's own fit knows only the package's sets. Which call fits the answers of `c:start/2`,
   `c:submit/2` and `c:back/2` is each renderer's or transport's own.
 
   ## What a renderer asks, and when
@@ -100,7 +102,7 @@ defmodule Riddler.Journey.Host do
         @impl true
         def present(journey, opts) do
           # Builds the Journey's status with opts' "supports" in its own
-          # opts and calls Riddler.Journey.present/3; where that answers the
+          # opts, and its own type sets under "sets", and calls Riddler.Journey.present/3; where that answers the
           # unsupported_elements refusal, the host may present a fallback
           # screen of its own instead. {:ok, scope, answer}, or
           # {:error, :no_such_journey}.

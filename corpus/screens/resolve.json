@@ -6254,6 +6254,116 @@
         "screen": "plan"
       },
       "name": "A group that is a variant's candidate takes the variant's place when it wins"
+    },
+    {
+      "expected": {
+        "elements": [
+          {
+            "key": "home_branch",
+            "label": "Pick up a card for Ada",
+            "region": "north",
+            "type": "branch_picker"
+          },
+          {
+            "key": "branch_next",
+            "label": "Continue",
+            "outcome": "branch_chosen",
+            "type": "button"
+          }
+        ],
+        "key": "branch_choice",
+        "title": "Your library"
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "condition": "context.first_name != ''",
+                  "key": "home_branch",
+                  "label": "Pick up a card for {{ context.first_name }}",
+                  "region": "north",
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        },
+        "root": {
+          "context": {
+            "first_name": "Ada"
+          },
+          "responses": {}
+        },
+        "screen": "branch_choice",
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A shown host kind resolves as a leaf, its template fields rendered and its other fields carried"
+    },
+    {
+      "expected": {
+        "elements": [
+          {
+            "key": "branch_next",
+            "label": "Continue",
+            "outcome": "branch_chosen",
+            "type": "button"
+          }
+        ],
+        "key": "branch_choice",
+        "title": "Your library"
+      },
+      "input": {
+        "document": {
+          "id": "patron_registration",
+          "schema_version": 2,
+          "screens": [
+            {
+              "elements": [
+                {
+                  "condition": "context.first_name != ''",
+                  "key": "home_branch",
+                  "label": "Your home branch",
+                  "region": "north",
+                  "type": "branch_picker"
+                },
+                {
+                  "key": "branch_next",
+                  "label": "Continue",
+                  "outcome": "branch_chosen",
+                  "type": "button"
+                }
+              ],
+              "key": "branch_choice",
+              "title": "Your library"
+            }
+          ]
+        },
+        "root": {
+          "context": {
+            "first_name": ""
+          },
+          "responses": {}
+        },
+        "screen": "branch_choice",
+        "sets": [
+          "library"
+        ]
+      },
+      "name": "A host kind a condition hides is absent from the resolved screen"
     }
   ],
   "name": "Resolution: a screen document against one visitor's context and responses"
