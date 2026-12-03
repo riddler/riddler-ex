@@ -7037,7 +7037,7 @@ kinds, in a set the host writes and passes" says that "the same option
 reaches each public function that reads an element's type", and that "a
 function the code half finds reading an element's type for resolution or
 for a screen's responses takes the sets the same way". At riddler 0.10.0
-four public functions that read an element's type take no set. That the
+five public functions that read an element's type take no set. That the
 record names the functions that take the sets, and that the code as
 shipped stays, was ruled by the operator, 2026-12-03. The rest - which
 functions, and what each that takes no set answers for a host's kind - is
@@ -7064,12 +7064,17 @@ lists (`lib/riddler/screens/type_set.ex`); the task's `--set` is in
 `lib/mix/tasks/riddler.authoring.ex`. Each refuses a set it cannot read
 with `ArgumentError`, as the amendment above decides.
 
-**These read an element's type and take no set.** Each answers a document
-carrying a host's kind as it answers one without, because a kind is a leaf
-that asks the visitor nothing and raises no outcome, as the amendment above
-decides; none of them needs the set to answer it.
+**These read an element's type and take no set.** The first four each
+answer a document carrying a host's kind as they answer one without,
+because a kind is a leaf that asks the visitor nothing and raises no
+outcome, as the amendment above decides; none of the four needs the set to
+answer it. The fifth, `fit/2`, reads an answer rather than a document, and
+refuses one that holds a host's kind.
 
-- `Riddler.Screens.upgrade/1`. It reads the registry only to ask whether a
+- `Riddler.Screens.upgrade/1`. It admits the raw document with
+  `Riddler.Screens.Document.admit/1`, passed no set, only to read its
+  version, and a host's kind there is `document.unknown_type` without
+  changing the version read. It then reads the registry to ask whether a
   version 1 type is a container (the private `container?/1` in
   `lib/riddler/screens/upgrade.ex`). A host's kind is not in the registry,
   so it reads as no container and is carried into the version 2 document
@@ -7085,8 +7090,10 @@ decides; none of them needs the set to answer it.
   and nothing else.
 - `Riddler.Journey.fit/2`. It reads `"supports"` alone, over the package's
   own sets, as its doc says: a name that is not one of the package's sets
-  holds no type there. A host's set is fitted by `present/3`, or by a
-  host's `present/2` that calls it.
+  holds no type there. So a screen answer holding a host's kind is refused
+  with `unsupported_elements` whatever sets the client names, that host's
+  set included. A host's set is fitted by `present/3`, or by a host's
+  `present/2` that calls it.
 
 ### Which sentences this supersedes
 
@@ -7104,7 +7111,7 @@ decides; none of them needs the set to answer it.
 rule stated above answers a call one way, and this entry answers the same
 call another". The amendment above answers which public functions take a
 host's sets with every one that reads an element's type; this entry answers
-it with six, and names four that read a type and take none.
+it with six, and names five that read a type and take none.
 
 ### What is unchanged
 
