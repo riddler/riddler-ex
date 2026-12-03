@@ -7025,3 +7025,99 @@ These sentences are read, not changed:
   nothing it adds is citable from `lib/`, `priv/` or `corpus/` until the code
   lands, and the newline amendment cites its code half by anchor alone. All
   of it has landed, at the commits above.
+
+---
+
+## Amendment, 2026-12-03: the public functions that take a host's sets
+
+Status: proposed
+
+Recorded 2026-12-03, bead rd-kyer. The amendment above headed "a host's own
+kinds, in a set the host writes and passes" says that "the same option
+reaches each public function that reads an element's type", and that "a
+function the code half finds reading an element's type for resolution or
+for a screen's responses takes the sets the same way". At riddler 0.10.0
+four public functions that read an element's type take no set. That the
+record names the functions that take the sets, and that the code as
+shipped stays, was ruled by the operator, 2026-12-03. The rest - which
+functions, and what each that takes no set answers for a host's kind - is
+this entry's own, written 2026-12-03 at `proposed`.
+
+Every cite below is read at the commit tagged `v0.10.0` (`e3a656a`), and
+each answer below was run there. This entry has no code half.
+
+### What the record now decides
+
+**These take a host's sets, and only these.**
+
+| Public function | Where it takes the sets |
+|---|---|
+| `Riddler.Screens.Document.admit/2` | `:sets` in its keyword options |
+| `Riddler.Screens.Document.validate/2` | `:sets` in its keyword options |
+| `Riddler.Screens.resolve/3` | `:sets` in its keyword options |
+| `Riddler.Screens.resolve_screen/4` | `:sets` in its keyword options |
+| `Riddler.Journey.present/3` | `"sets"` in a screen status's options |
+| `mix riddler.authoring` | `--set`, once per set, with `--into` |
+
+The first five are the calls the moduledoc of `Riddler.Screens.TypeSet`
+lists (`lib/riddler/screens/type_set.ex`); the task's `--set` is in
+`lib/mix/tasks/riddler.authoring.ex`. Each refuses a set it cannot read
+with `ArgumentError`, as the amendment above decides.
+
+**These read an element's type and take no set.** Each answers a document
+carrying a host's kind as it answers one without, because a kind is a leaf
+that asks the visitor nothing and raises no outcome, as the amendment above
+decides; none of them needs the set to answer it.
+
+- `Riddler.Screens.upgrade/1`. It reads the registry only to ask whether a
+  version 1 type is a container (the private `container?/1` in
+  `lib/riddler/screens/upgrade.ex`). A host's kind is not in the registry,
+  so it reads as no container and is carried into the version 2 document
+  with its fields as written. The upgraded document is admitted with the
+  host's sets as any version 2 document is.
+- `Riddler.Screens.validate_screen/3` and `validate_screen/4`. Each takes a
+  document already admitted, and a kind it carries was admitted with its
+  set. Resolving the screen and validating its responses read a kind as a
+  leaf with no response, so a screen holding one answers `:ok` where its
+  questions are answered and their findings where they are not, as it
+  would without the kind.
+- `Riddler.Screens.seal_secrets/4`. It reads a screen's secret questions
+  and nothing else.
+- `Riddler.Journey.fit/2`. It reads `"supports"` alone, over the package's
+  own sets, as its doc says: a name that is not one of the package's sets
+  holds no type there. A host's set is fitted by `present/3`, or by a
+  host's `present/2` that calls it.
+
+### Which sentences this supersedes
+
+- "the same option reaches each public function that reads an element's
+  type", in the amendment above: the option reaches the six above.
+- "a function the code half finds reading an element's type for resolution
+  or for a screen's responses takes the sets the same way", in the same
+  paragraph: `resolve/3` and `resolve_screen/4` take them;
+  `validate_screen/3` and `validate_screen/4`, which read a screen's
+  responses, do not.
+
+### Why an amendment and not a note
+
+`docs/adr/README.md` states the test: an entry is an Amendment where "the
+rule stated above answers a call one way, and this entry answers the same
+call another". The amendment above answers which public functions take a
+host's sets with every one that reads an element's type; this entry answers
+it with six, and names four that read a type and take none.
+
+### What is unchanged
+
+Nothing under `lib/`, `priv/` or `corpus/` changes, and every answer
+riddler 0.10.0 gives stands. A host's kind is still known in a call only
+because that call was passed its set. A type in no passed set is still
+`document.unknown_type`, the core registry stays closed, and a set the call
+cannot read still raises `ArgumentError`. The vocabulary is the record's:
+`responses`, `context`, `outcome`, `writes`, `elements`, `element_key`, and
+a question owns its `answer_options`.
+
+### What this does not decide
+
+- Whether a later release gives `upgrade/1`, `validate_screen/3`,
+  `validate_screen/4` or `seal_secrets/4` a host's sets; while a kind is a
+  leaf that asks nothing, none of their answers would change.
