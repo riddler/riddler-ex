@@ -3228,7 +3228,7 @@ record's: `responses`, `context`, `outcome`, `writes`, `elements`,
 
 ## Amendment, 2026-12-01: a presented screen carries a `hash` of itself for a client that names a set
 
-Status: proposed
+Status: accepted (2026-12-03, riddler 0.10.0)
 
 Recorded 2026-12-01, bead rd-jpyp. That a presented screen carries a hash,
 and nothing else is added for it, was ruled by the operator, 2026-11-30, in
@@ -3593,3 +3593,59 @@ These sentences are read, not changed:
 - **What is described and not cited.** Each says nothing it adds is citable
   from `lib/`, `priv/` or `corpus/` until the code lands. All of it has
   landed, at the commits above.
+
+---
+
+Noted 2026-12-03. The amendment above headed "a presented screen carries a
+`hash` of itself for a client that names a set" moves from `proposed` to
+`accepted`, its Status line flipped in place and nothing else in it
+reworded. The record's own Status stays accepted, and its row in
+`docs/adr/README.md` is unchanged. The note above of 2026-12-02 left it
+`proposed`: a record whose decision is cryptographic, an algorithm or
+parameter choice among them, is flipped on the operator's own reading, and
+the amendment names SHA-256. That rule does not hold it. The hash is a
+content digest of the screen, by which a client tells whether a later
+answer hands it the same screen, and not a security choice; so it was ruled
+by the operator, 2026-12-03, who decided the flip. It shipped in riddler
+0.10.0, the commit tagged `v0.10.0` (`e3a656a`) and published on Hex, and
+was re-verified at that commit, every cite re-located by anchor and every
+worked example run.
+
+**A presented screen carries a `hash` of itself for a client that names a
+set.** Its code half is `dce66db`: the hash taken by `hash/1` over
+`canonical/1` in `lib/riddler/encoding.ex`, the one encoder module, which
+`Riddler.Corpus.canonical/1` now calls; the private `supports/1` and the
+public `fit/2` in `lib/riddler/journey.ex`. What was read:
+
+- The worked example's `present/3` naming `riddler.screens/1` answers the
+  screen shown with the hash written there,
+  `36a37ffc8638e2b2332704218ea1790820fb938b0938cf19adbd029206dd6192`, and
+  that hash is the SHA-256 digest of `canonical/1`'s bytes for the answer
+  without it. Presented again, the answer and its hash are the same; with `"back"`
+  true, `"moves"` carries `"back"` `true` and the hash is another.
+- Naming no set, by `{:screen, "patron_details"}` or a `"supports"` that is
+  an empty list, the answer carries no `"hash"` and is otherwise the one
+  above. The waiting answer, and the `unsupported_elements` refusal to a
+  client naming only `library.kinds/1`, carry none.
+- The screen `"patron_name"` answers one hash in its tree to a client
+  naming `riddler.screens/2` and another flattened to one naming
+  `riddler.screens/1`. `fit/2` of the tree answer with `riddler.screens/1`
+  named answers the flattened answer with its hash, and with no set named
+  answers it with none; fitting twice answers what fitting once does, and
+  a hash `fit/2` is handed with is not kept.
+- `priv/schemas/presented-answer.schema.json` defines `hash` as a string
+  matching `^[0-9a-f]{64}$`; the screen state's properties name it and its
+  `required` stays `"screen"` and `"moves"`; the waiting and done states
+  each list `hash` among the keys they may not carry.
+- In `corpus/journey/present.json`, of the 49 cases whose answer is a
+  screen, the 8 whose client names a set state a hash and the 41 whose
+  client names none state none.
+
+These sentences are read, not changed:
+
+- **The code half.** The amendment says its code half lands in the same
+  request and that nothing it adds is citable until it is on `main`. It
+  landed at `dce66db`, and is cited above.
+- **Its own status.** The amendment's opening paragraph calls its own part
+  written "at `proposed`". It was written so; it now reads accepted, by this
+  note.
