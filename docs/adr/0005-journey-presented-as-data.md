@@ -3601,12 +3601,10 @@ Noted 2026-12-03. The amendment above headed "a presented screen carries a
 `accepted`, its Status line flipped in place and nothing else in it
 reworded. The record's own Status stays accepted, and its row in
 `docs/adr/README.md` is unchanged. The note above of 2026-12-02 left it
-`proposed`: a record whose decision is cryptographic, an algorithm or
-parameter choice among them, is flipped on the operator's own reading, and
-the amendment names SHA-256. That rule does not hold it. The hash is a
-content digest of the screen, by which a client tells whether a later
-answer hands it the same screen, and not a security choice; so it was ruled
-by the operator, 2026-12-03, who decided the flip. It shipped in riddler
+`proposed`, pending the operator's ruling. The operator ruled, 2026-12-03,
+that the hash is a content digest of the screen, by which a client tells
+whether a later answer hands it the same screen, and not a security
+choice, and decided the flip. It shipped in riddler
 0.10.0, the commit tagged `v0.10.0` (`e3a656a`) and published on Hex, and
 was re-verified at that commit, every cite re-located by anchor and every
 worked example run.
@@ -3621,8 +3619,8 @@ public `fit/2` in `lib/riddler/journey.ex`. What was read:
   screen shown with the hash written there,
   `36a37ffc8638e2b2332704218ea1790820fb938b0938cf19adbd029206dd6192`, and
   that hash is the SHA-256 digest of `canonical/1`'s bytes for the answer
-  without it. Presented again, the answer and its hash are the same; with `"back"`
-  true, `"moves"` carries `"back"` `true` and the hash is another.
+  without it. Presented again, the answer and its hash are the same; with
+  `"back"` true, `"moves"` carries `"back"` `true` and the hash is another.
 - Naming no set, by `{:screen, "patron_details"}` or a `"supports"` that is
   an empty list, the answer carries no `"hash"` and is otherwise the one
   above. The waiting answer, and the `unsupported_elements` refusal to a
